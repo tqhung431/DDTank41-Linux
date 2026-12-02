@@ -14,7 +14,7 @@ Game resources/art/sound files ... are NOT in this repo, the code get the resour
 ## Quick start (Docker)
 
 ```bash
-git clone https://github.com/leduythuccs/DDTank41-Linux.git && cd DDTank41/deploy/docker
+git clone https://github.com/leduythuccs/DDTank41-Linux.git && cd DDTank41-Linux/deploy/docker
 
 # 1. Init the env with random passwords
 ./init-env.sh http://127.0.0.1:16200
@@ -27,7 +27,8 @@ docker compose logs -f game        # wait for "All services are running"
 Open `http://127.0.0.1:16200/index.htm`, click **Đăng ký nhanh** to create an account, then log in.
 
 Only port **16200** has to be reachable from the internet (open it in the firewall). The game socket goes
-through the web site, so no other port is needed.
+through the web site, so no other port is needed. With a
+[Cloudflare quick tunnel](#temporary-address-through-cloudflare-no-domain-no-open-port), no port has to be opened at all.
 
 
 That's all you need to do to spin up a server
@@ -90,6 +91,32 @@ server {
 ```
 
 With `https://` in `DDTANK_PUBLIC_URL`, the client uses `wss://` for the game socket by itself.
+
+### Temporary address through Cloudflare (no domain, no open port)
+
+A Cloudflare quick tunnel gives the game a random `https://<words>.trycloudflare.com` address, with no Cloudflare
+account and no domain. `cloudflared` connects **out** to Cloudflare, so nothing has to be opened on the router or the
+cloud firewall, and players reach the server through Cloudflare, even from networks that cannot reach the server's own
+IP. It runs in Docker, so there is nothing to install. From `deploy/docker`, with the game set up as above:
+
+```bash
+./quick-tunnel.sh          # starts the tunnel, points the game at it and prints the address to share
+./quick-tunnel.sh url      # prints the current address
+./quick-tunnel.sh stop     # stops the tunnel and puts back the address the game had before
+```
+
+- Starting it writes the new address to `DDTANK_PUBLIC_URL` in `.env` and restarts the game container (about 10
+  seconds, players online are disconnected). The previous address is kept as `DDTANK_PUBLIC_URL_BEFORE_TUNNEL`.
+- **The address changes every time the tunnel starts.** After a reboot, or if the link stops working, run
+  `./quick-tunnel.sh` again and share the new address. The tunnel does not restart by itself, because a restarted
+  tunnel would get an address the game does not know.
+- While the tunnel is on, open the game through the tunnel address, also on the server's own network: the game
+  sends its pages, art and socket to `DDTANK_PUBLIC_URL`.
+- **Anyone with the link can open the game and sign up.** Share it only with people you trust.
+- Quick tunnels have no uptime guarantee and are meant for testing; for a permanent address, use a domain with nginx
+  (above) or a Cloudflare named tunnel.
+- `cloudflared` needs outbound HTTPS to `api.trycloudflare.com` and TCP port 7844 to Cloudflare (it uses http2, not
+  QUIC/UDP, which many networks block).
 
 ## Database
 

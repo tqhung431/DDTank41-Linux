@@ -63,5 +63,16 @@ services:
     # The servers save players and guilds when they stop.
     stop_grace_period: 60s
 
+  # Profile "tunnel": a temporary https://<random>.trycloudflare.com address (Cloudflare quick tunnel, no account,
+  # no domain). Start and stop it with ./quick-tunnel.sh, which also points DDTANK_PUBLIC_URL at the new address.
+  # cloudflared connects OUT to Cloudflare, so no port has to be opened on the router or the cloud firewall.
+  # http2 instead of the default QUIC: QUIC needs outbound UDP 7844, which many networks block.
+  # No automatic restart: a restarted quick tunnel gets a NEW address, which the game would not know about.
+  cloudflared:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.10.7
+    command: ["tunnel", "--no-autoupdate", "--loglevel", "info", "--protocol", "http2", "--url", "http://game:16200"]
+    restart: "no"
+
 volumes:
   mariadb-data:

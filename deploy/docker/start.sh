@@ -96,10 +96,13 @@ cat > "/app/Road.Service/battle.xml" <<EOF
 EOF
 
 pids=()
+tail_pid=
 stop_all() {
   trap - TERM INT
   echo "Stopping..."
   for ((i=${#pids[@]}-1; i>=0; i--)); do kill -TERM "${pids[i]}" 2>/dev/null || true; done
+  # The log viewer (tail -F) never exits by itself: without this, "wait" below hangs until Docker kills the container.
+  [ -n "$tail_pid" ] && kill "$tail_pid" 2>/dev/null || true
   wait 2>/dev/null || true
   echo "Stopped."
 }
@@ -128,6 +131,7 @@ echo "All services are running: $PUBLIC/index.htm (logs in $LOGS)"
 
 # Show the logs in "docker compose logs", and stop everything when one server exits.
 tail -n 0 -F "$LOGS"/*.log &
+tail_pid=$!
 wait -n "${pids[@]}" || true
 echo "A server exited:"; tail -30 "$LOGS"/*.log
 stop_all
