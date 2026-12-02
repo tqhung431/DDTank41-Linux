@@ -78,11 +78,31 @@ namespace Tank.Web
             string cacheFile = CachePath(relative);
             string tempFile = null;
             FileStream cache = null;
+            HttpResponseMessage response = null;
             try
             {
                 bool isGet = HttpMethods.IsGet(context.Request.Method);
-                using HttpRequestMessage request = new HttpRequestMessage(isGet ? HttpMethod.Get : HttpMethod.Head, target);
-                using HttpResponseMessage response = await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
+                response = await SendAsync(isGet, target, context);
+                // The client asks for some files with capitals (image/bomb/blastOut/blastOut121.swf, .../craterBrink.png)
+                // that the upstream only has in lower case, and it answers 404 for the other spelling (a Windows
+                // resource folder never cared). Without them a weapon's bomb never loads, and match loading stops
+                // below 100%. Try the lower-case path before giving up.
+                string lower = relative.ToLowerInvariant();
+                if (response.StatusCode == System.Net.HttpStatusCode.NotFound && lower != relative)
+                {
+                    Uri lowerTarget = new Uri(upstream, lower + context.Request.QueryString.Value);
+                    HttpResponseMessage retry = await SendAsync(isGet, lowerTarget, context);
+                    if (retry.IsSuccessStatusCode)
+                    {
+                        response.Dispose();
+                        response = retry;
+                        target = lowerTarget;
+                    }
+                    else
+                    {
+                        retry.Dispose();
+                    }
+                }
                 context.Response.StatusCode = (int)response.StatusCode;
                 if (!response.IsSuccessStatusCode)
                 {
@@ -157,6 +177,7 @@ namespace Tank.Web
             }
             finally
             {
+                response?.Dispose();
                 cache?.Dispose();
                 if (tempFile != null)
                 {
@@ -170,6 +191,12 @@ namespace Tank.Web
                 }
             }
             return true;
+        }
+
+        private async Task<HttpResponseMessage> SendAsync(bool isGet, Uri target, HttpContext context)
+        {
+            using HttpRequestMessage request = new HttpRequestMessage(isGet ? HttpMethod.Get : HttpMethod.Head, target);
+            return await http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, context.RequestAborted);
         }
 
         /// <summary>Cache location for a request path, or null when caching is off or the path escapes the folder.</summary>
