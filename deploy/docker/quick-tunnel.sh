@@ -8,7 +8,11 @@
 # and share the new address. Anyone with the link can open the game and sign up.
 set -euo pipefail
 cd "$(dirname "$0")"
-[ -e .env ] || { echo "no .env: run ./init-env.sh first"; exit 1; }
+# First run: create .env (random passwords). Its address is replaced by the tunnel's below.
+if [ ! -e .env ]; then
+  [ "${1:-start}" = start ] || { echo "no .env: run ./quick-tunnel.sh (or ./init-env.sh) first"; exit 1; }
+  ./init-env.sh
+fi
 
 compose() { docker compose --profile tunnel "$@"; }
 env_get() { sed -n "s/^$1=//p" .env | tail -n 1; }
@@ -27,7 +31,8 @@ tunnel_running() { [ -n "$(compose ps -q --status running cloudflared 2>/dev/nul
 restart_game() {
   local since
   since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-  echo "restarting the game with DDTANK_PUBLIC_URL=$(env_get DDTANK_PUBLIC_URL) (players online are disconnected)"
+  echo "(re)starting the game with DDTANK_PUBLIC_URL=$(env_get DDTANK_PUBLIC_URL) (players online are disconnected;"
+  echo "the first time, this builds the image and creates the databases: a few minutes)"
   compose up -d game
   for _ in $(seq 1 300); do
     if compose logs --since "$since" game 2>/dev/null | grep -q "All services are running"; then return; fi

@@ -1,9 +1,11 @@
 #!/usr/bin/env bash
 # Writes deploy/docker/.env for docker-compose.yml, with random passwords.
-# Usage: ./init-env.sh http://<server ip or domain>:16200
+# Usage: ./init-env.sh [http://<server ip or domain>:16200]
+# Without an address: http://127.0.0.1:16200 (this machine only). Change DDTANK_PUBLIC_URL in .env later, or let
+# ./quick-tunnel.sh set it to a Cloudflare address.
 set -euo pipefail
 cd "$(dirname "$0")"
-url="${1:?usage: ./init-env.sh http://<server ip or domain>:16200}"
+url="${1:-http://127.0.0.1:16200}"
 [ -e .env ] && { echo ".env already exists: edit it, or delete it to start over"; exit 1; }
 pw() { head -c 18 /dev/urandom | base64 | tr '+/' '-_'; }
 umask 077
@@ -23,3 +25,4 @@ DDTANK_RESOURCE_UPSTREAM=http://gunny.vcdn.vn/
 # DDTANK_TZ=Asia/Ho_Chi_Minh
 ENV
 echo "wrote .env (admin password: DDTANK_ADMIN_PASSWORD in it)"
+echo "game address: ${url%/}/index.htm (DDTANK_PUBLIC_URL in .env)"

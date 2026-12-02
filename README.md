@@ -16,7 +16,8 @@ Game resources/art/sound files ... are NOT in this repo, the code get the resour
 ```bash
 git clone https://github.com/leduythuccs/DDTank41-Linux.git && cd DDTank41-Linux/deploy/docker
 
-# 1. Init the env with random passwords
+# 1. Init the env with random passwords and the address players open
+#    (optional, default http://127.0.0.1:16200; with a Cloudflare tunnel, skip steps 1-2: see below)
 ./init-env.sh http://127.0.0.1:16200
 
 # 2. Build and start the docker
@@ -97,7 +98,8 @@ With `https://` in `DDTANK_PUBLIC_URL`, the client uses `wss://` for the game so
 A Cloudflare quick tunnel gives the game a random `https://<words>.trycloudflare.com` address, with no Cloudflare
 account and no domain. `cloudflared` connects **out** to Cloudflare, so nothing has to be opened on the router or the
 cloud firewall, and players reach the server through Cloudflare, even from networks that cannot reach the server's own
-IP. It runs in Docker, so there is nothing to install. From `deploy/docker`, with the game set up as above:
+IP. It runs in Docker, so there is nothing to install. From `deploy/docker`, right after cloning (no need to run
+`init-env.sh` or know the address first: the first run creates `.env`, then builds and starts the game):
 
 ```bash
 ./quick-tunnel.sh          # starts the tunnel, points the game at it and prints the address to share
@@ -106,7 +108,7 @@ IP. It runs in Docker, so there is nothing to install. From `deploy/docker`, wit
 ```
 
 - Starting it writes the new address to `DDTANK_PUBLIC_URL` in `.env` and restarts the game container (about 10
-  seconds, players online are disconnected). The previous address is kept as `DDTANK_PUBLIC_URL_BEFORE_TUNNEL`.
+  seconds, players online are disconnected; the very first run also builds the image, which takes a few minutes). The previous address is kept as `DDTANK_PUBLIC_URL_BEFORE_TUNNEL`.
 - **The address changes every time the tunnel starts.** After a reboot, or if the link stops working, run
   `./quick-tunnel.sh` again and share the new address. The tunnel does not restart by itself, because a restarted
   tunnel would get an address the game does not know.
