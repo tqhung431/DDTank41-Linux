@@ -12,3 +12,5 @@ resource/
 resource-cache/
 /resource-cache
 __pycache__/
+# deploy/prefetch-resources.py: names the resource upstream does not have
+deploy/.prefetch-missing.txt

@@ -16,8 +16,9 @@ The CDN cannot be listed, so the file names are rebuilt the way the client build
 Candidates the client may never ask for are included on purpose (both sexes, several colour
 layers): the CDN answers 404 for those. Each URL is requested through the running Tank.Web
 (/resource/...), which stores every hit in resource-cache/; files already in resource/ or
-resource-cache/ are skipped, and 404s are remembered in resource-cache/.prefetch-missing.txt so
-a second run only tries new names (--retry-missing to try them again).
+resource-cache/ are skipped, and 404s are remembered in .prefetch-missing.txt next to the .env file
+(deploy/docker/ or deploy/), so a second run only tries new names (--retry-missing to try them again).
+The cache itself belongs to the game server (written by Tank.Web), so this script never writes to it.
 
 Works with both setups, picked from the .env file that exists (or --docker / --local):
   * Docker (deploy/docker/.env): Tank.Web on 16200, cache in deploy/docker/data/resource-cache;
@@ -39,7 +40,7 @@ import urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 # Set by setup() for the Docker or the local (no Docker) setup.
-ENV_FILE = CACHE = LOCAL = MISSING = None
+ENV_FILE = CACHE = LOCAL = MISSING = OLD_MISSING = None
 CONFIG_XML = os.path.join(ROOT, "Source Flash", "FlashSV1", "config.xml")
 SCRIPTS = os.path.join(ROOT, "Game.Server", "GameServerScript")
 
@@ -55,7 +56,7 @@ LAYERS = (1, 2, 3)                      # colour layers: icon_N.png and N/show.p
 
 def setup(mode):
     """Picks the Docker or the local setup: .env file, resource folders, MariaDB container, Tank.Web address."""
-    global ENV_FILE, CACHE, LOCAL, MISSING
+    global ENV_FILE, CACHE, LOCAL, MISSING, OLD_MISSING
     docker_env = os.path.join(HERE, "docker", ".env")
     local_env = os.path.join(HERE, ".env")
     if mode is None:
@@ -79,7 +80,9 @@ def setup(mode):
         env = load_env()
         base = f"http://127.0.0.1:{8080 + int(env.get('DDTANK_PORT_OFFSET', '0') or 0)}"
         container = env.get("DDTANK_MARIADB_CONTAINER", "ddtank-mariadb")
-    MISSING = os.path.join(CACHE, ".prefetch-missing.txt")
+    # Next to .env, in the user's checkout: resource-cache/ is owned by the game server's user under Docker.
+    MISSING = os.path.join(os.path.dirname(ENV_FILE), ".prefetch-missing.txt")
+    OLD_MISSING = os.path.join(CACHE, ".prefetch-missing.txt")  # where earlier versions kept it
     return container, base
 
 
@@ -252,9 +255,13 @@ def main():
     paths = candidates((container, load_env()["MARIADB_ROOT_PASSWORD"]))
     have = existing_files()
     missing = set()
-    if os.path.exists(MISSING) and not args.retry_missing:
-        with open(MISSING, encoding="utf-8") as f:
-            missing = {line.strip() for line in f if line.strip()}
+    if not args.retry_missing:
+        for name in (MISSING, OLD_MISSING):
+            try:
+                with open(name, encoding="utf-8") as f:
+                    missing.update(line.strip() for line in f if line.strip())
+            except OSError:
+                pass
     todo = [p for p in paths if p not in have and p not in missing]
     print(f"{len(paths)} candidate files: {len(paths) - len(todo)} already cached or known missing, {len(todo)} to try")
     if args.sample and len(todo) > args.sample:
@@ -308,9 +315,12 @@ def main():
                 if new_missing:
                     with lock:
                         batch, new_missing[:] = list(new_missing), []
-                    os.makedirs(CACHE, exist_ok=True)
-                    with open(MISSING, "a", encoding="utf-8") as f:
-                        f.writelines(p + "\n" for p in batch)
+                    try:
+                        with open(MISSING, "a", encoding="utf-8") as f:
+                            f.writelines(p + "\n" for p in batch)
+                    except OSError as e:  # only an optimisation for the next run: keep downloading
+                        print(f"  cannot save the list of missing files ({e}): the next run will try them again",
+                              file=sys.stderr, flush=True)
 
     if args.sample:
         hit = stats["ok"] / max(stats["ok"] + stats["missing"], 1)

@@ -2,3 +2,4 @@
 seed/*
 !seed/.gitkeep
 data/
+.prefetch-missing.txt
