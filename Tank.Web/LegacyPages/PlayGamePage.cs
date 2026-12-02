@@ -83,9 +83,11 @@ namespace Tank.Web.LegacyPages
                 + "</div>";
             if (WebSettings.Current.Ruffle)
             {
-                // deviceFontRenderer "canvas": text in device fonts (most of the UI) is drawn with the browser's
-                // fonts; Ruffle's built-in fallback font has no Vietnamese stacked diacritics (ắ, ầ, ậ...).
-                extra = "<script>window.RufflePlayer = window.RufflePlayer || {}; window.RufflePlayer.config = { allowScriptAccess: true, autoplay: \"on\", unmuteOverlay: \"hidden\", logLevel: \"info\", deviceFontRenderer: \"canvas\", socketProxy: " + SocketProxy.RuffleConfig(WebSettings.Current) + " };</script>"
+                // Text in device fonts (most of the UI) is drawn with the Liberation fonts when the server has them
+                // (sharp at any size), else with the browser's fonts through the canvas renderer (see RuffleFonts).
+                // Ruffle's built-in fallback font has no Vietnamese stacked diacritics (ắ, ầ, ậ...).
+                // logLevel "warn": "info" logs every file the game loads, which costs time in the browser.
+                extra = "<script>window.RufflePlayer = window.RufflePlayer || {}; window.RufflePlayer.config = { allowScriptAccess: true, autoplay: \"on\", unmuteOverlay: \"hidden\", logLevel: \"warn\", " + RuffleFonts.RuffleConfig() + ", socketProxy: " + SocketProxy.RuffleConfig(WebSettings.Current) + " };</script>"
                     + "<script src=\"" + WebUtility.HtmlEncode(WebSettings.Current.RuffleUrl) + "\"></script>" + extra;
             }
             html = html.Replace("</body>", extra + "</body>");

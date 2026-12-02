@@ -38,6 +38,7 @@ namespace Tank.Web
             log.InfoFormat("Resources:    {0}{1}", settings.ResourceRoot, Directory.Exists(settings.ResourceRoot) ? "" : " (folder missing)");
 
             InitLegacyApplication(settings);
+            RuffleFonts.Setup(settings.FontRoot);
 
             WebApplicationBuilder builder = WebApplication.CreateBuilder(new WebApplicationOptions
             {
@@ -164,6 +165,8 @@ namespace Tank.Web
                 context.Response.Redirect("/index.htm");
                 return System.Threading.Tasks.Task.CompletedTask;
             });
+            // Fonts Ruffle draws the game's text with (see RuffleFonts).
+            RuffleFonts.Map(app);
             // WebSocket -> TCP bridge so the game socket works under Ruffle in a browser.
             app.Map("/socket/{port:int}", context => SocketProxy.Handle(context, settings));
             // config.xml hardcodes http://127.0.0.1/ for every site; point it at this host instead.

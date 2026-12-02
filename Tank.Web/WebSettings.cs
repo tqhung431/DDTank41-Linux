@@ -40,6 +40,9 @@ namespace Tank.Web
         /// <summary>Ruffle script URL (pinned version).</summary>
         public string RuffleUrl { get; private set; }
 
+        /// <summary>Folder with the Liberation 2 fonts Ruffle draws text with (empty = look in the usual system folders).</summary>
+        public string FontRoot { get; private set; }
+
         /// <summary>Game server host as the client sees it (Server_List.IP), routed through the WebSocket proxy.</summary>
         public string SocketHost { get; private set; }
 
@@ -65,6 +68,7 @@ namespace Tank.Web
                     : ResolvePath("../../../../resource-cache"),
                 Ruffle = !string.Equals(Get("Web.Ruffle", "true"), "false", StringComparison.OrdinalIgnoreCase),
                 RuffleUrl = Get("Web.RuffleUrl", "https://unpkg.com/@ruffle-rs/ruffle@0.7.1/ruffle.js"),
+                FontRoot = Get("Web.FontRoot", ""),
                 SocketHost = Get("Web.SocketHost", "127.0.0.1"),
                 SocketTarget = Get("Web.SocketTarget", "127.0.0.1"),
                 SocketPorts = Get("Web.SocketPorts", "9500").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(p => int.Parse(p.Trim())).ToArray()

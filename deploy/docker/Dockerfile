@@ -16,9 +16,10 @@ RUN set -e; \
     find /app -name '*.pdb' -delete
 
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
-# fontconfig + Liberation fonts: SkiaSharp draws the wind numbers and captchas with "Arial" (Liberation Sans here).
+# fontconfig + Liberation fonts: SkiaSharp draws the wind numbers and captchas with "Arial" (Liberation Sans here);
+# fonts-liberation2 (with Vietnamese letters) is also what Ruffle draws the game's text with (Tank.Web/RuffleFonts.cs).
 RUN apt-get update \
-    && apt-get install -y --no-install-recommends libfontconfig1 fontconfig fonts-liberation fonts-dejavu-core tzdata \
+    && apt-get install -y --no-install-recommends libfontconfig1 fontconfig fonts-liberation fonts-liberation2 fonts-dejavu-core tzdata \
     && rm -rf /var/lib/apt/lists/* \
     && fc-cache -f
 
