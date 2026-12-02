@@ -195,7 +195,7 @@ namespace Game.Logic
 				{
 					int count = 1;
 					List<DropItem> list = DropMgr.FindDropItem(dropId);
-					int maxRound = ThreadSafeRandom.NextStatic(list.Select((DropItem s) => s.Random).Max());
+					int maxRound = GameProperties.ApplyDropLuck(ThreadSafeRandom.NextStatic(list.Select((DropItem s) => s.Random).Max())); // Cấu hình: DropLuckPercent
 					int num2 = list.Where((DropItem s) => s.Random >= maxRound).ToList().Count();
 					if (num2 == 0)
 					{
@@ -276,7 +276,7 @@ namespace Game.Logic
 				{
 					int count = 1;
 					List<DropItem> list = DropMgr.FindDropItem(dropId);
-					int maxRound = ThreadSafeRandom.NextStatic(list.Select((DropItem s) => s.Random).Max());
+					int maxRound = GameProperties.ApplyDropLuck(ThreadSafeRandom.NextStatic(list.Select((DropItem s) => s.Random).Max())); // Cấu hình: DropLuckPercent
 					List<DropItem> source = list.Where((DropItem s) => s.Random >= maxRound).ToList();
 					int num2 = source.Count();
 					if (num2 == 0)
@@ -330,7 +330,7 @@ namespace Game.Logic
 			{
 				int dropItemCount = 1;
 				List<DropItem> unFiltItems = DropMgr.FindDropItem(dropId);
-				int maxRound = ThreadSafeRandom.NextStatic(unFiltItems.Select((DropItem s) => s.Random).Max());
+				int maxRound = GameProperties.ApplyDropLuck(ThreadSafeRandom.NextStatic(unFiltItems.Select((DropItem s) => s.Random).Max())); // Cấu hình: DropLuckPercent
 				List<DropItem> filtItems = unFiltItems.Where((DropItem s) => s.Random >= maxRound).ToList();
 				int maxItems = filtItems.Count();
 				if (maxItems == 0)

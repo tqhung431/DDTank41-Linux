@@ -122,6 +122,7 @@ namespace Bussiness.Managers
                                 select s.Random).Max();
                 }
             }
+            maxRound = GameProperties.ApplyDropLuck(maxRound); // Cấu hình: DropLuckPercent
             List<ItemBoxInfo> list = source.Where((ItemBoxInfo s) => !s.IsSelect && s.Random >= maxRound).ToList();
             int num2 = list.Count();
             if (num2 > 0)
@@ -200,6 +201,7 @@ namespace Bussiness.Managers
                                                         where !s.IsSelect
                                                         select s.Random).Max());
             }
+            maxRound = GameProperties.ApplyDropLuck(maxRound); // Cấu hình: DropLuckPercent
             List<ItemBoxInfo> RoundInfos = unFiltInfos.Where((ItemBoxInfo s) => !s.IsSelect && s.Random >= maxRound).ToList();
             int maxItems = RoundInfos.Count();
             if (maxItems > 0)
@@ -297,6 +299,7 @@ namespace Bussiness.Managers
                                                         where !s.IsSelect
                                                         select s.Random).Max());
             }
+            maxRound = GameProperties.ApplyDropLuck(maxRound); // Cấu hình: DropLuckPercent
             List<ItemBoxInfo> RoundInfos = unFiltInfos.Where((ItemBoxInfo s) => !s.IsSelect && s.Random >= maxRound).ToList();
             int maxItems = RoundInfos.Count();
             if (maxItems > 0)
@@ -416,6 +419,7 @@ namespace Bussiness.Managers
                                                         where !s.IsSelect
                                                         select s.Random).Max());
             }
+            maxRound = GameProperties.ApplyDropLuck(maxRound); // Cấu hình: DropLuckPercent
             List<ItemBoxInfo> source = list2.Where((ItemBoxInfo s) => !s.IsSelect && s.Random >= maxRound).ToList();
             int num2 = source.Count();
             if (num2 > 0)

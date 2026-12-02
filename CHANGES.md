@@ -24,6 +24,15 @@ once.
 | `SkipCheckCode` | The anti-bot captcha ("pick the number") never shows. It used to appear now and then when starting a ranked match, moving items into the store or disbanding a guild. | off |
 | `BotMatchIgnoreAimTime` | In matches against bots, the time spent aiming does not delay your next turn (bots never paid it). | off |
 
+The same page also has settings with a value. They apply to the running server at once too:
+
+| Setting | What it does | Default |
+|---|---|---|
+| Kinh nghiệm / Vàng / Cống hiến hội | EXP, gold and guild contribution rates (x1 = normal, x2 = double), all day, every day, on every game server. Saved in the `Rate` table of `Project_Player34` (the one the game reads), replacing any timed rate of that kind. | x1 |
+| `StrengthenRatePercent` | Strengthening (cường hoá) success chance in percent of the normal chance (200 = twice as likely). Has no effect while `StrengthenAlwaysSucceed` is on. | 100 |
+| `DropLuckPercent` | Boxes and items dropped in battles: 0 = normal odds, 100 = every item of the box or drop list equally likely, so rare items come more often. | 0 |
+| VIP cho nhân vật | Gives a character a VIP level (1-9) for a number of days (93 or more: gold VIP), or removes it (level 0). The VIP EXP is set to the start of the level (`VIPExpForEachLv`). A character that is online is logged out for a few seconds first, as the game server would otherwise save over the change. | |
+
 ### Accounts and new characters
 
 - **Sign up with a username and a password only:** "Đăng ký nhanh" on the login page no longer asks for an

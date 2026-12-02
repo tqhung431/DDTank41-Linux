@@ -335,6 +335,196 @@ namespace GameAdmin.Web
             return new { Saved = saved, Reloaded = reloaded };
         }
 
+        /// <summary>Number options of the "Cấu hình" page (GameProperties, in percent) with their allowed range.</summary>
+        private static readonly Dictionary<string, (int Min, int Max)> NumberOptions = new Dictionary<string, (int Min, int Max)>
+        {
+            [nameof(GameProperties.StrengthenRatePercent)] = (1, 10000),
+            [nameof(GameProperties.DropLuckPercent)] = (0, 100),
+        };
+
+        /// <summary>The current value of each number option; a value missing from Server_Config has its GameProperties default.</summary>
+        public static Dictionary<string, int> GetNumberOptions()
+        {
+            Dictionary<string, int> options = new Dictionary<string, int>();
+            using ServiceBussiness business = new ServiceBussiness();
+            foreach (string name in NumberOptions.Keys)
+            {
+                ServerProperty property = business.GetServerPropertyByKey(name);
+                ConfigPropertyAttribute attribute = typeof(GameProperties).GetField(name)?.GetCustomAttribute<ConfigPropertyAttribute>();
+                options[name] = property != null && int.TryParse(property.Value, out int value) ? value : (attribute?.DefaultValue is int d ? d : 0);
+            }
+            return options;
+        }
+
+        /// <summary>Saves a number option (see SetGameOption for Saved / Reloaded); Error explains a refused value.</summary>
+        public static object SetNumberOption(string Name, int Value)
+        {
+            if (!NumberOptions.TryGetValue(Name, out var range))
+            {
+                return new { Saved = false, Reloaded = false, Error = "Tùy chọn không tồn tại." };
+            }
+            if (Value < range.Min || Value > range.Max)
+            {
+                return new { Saved = false, Reloaded = false, Error = "Giá trị phải từ " + range.Min + " đến " + range.Max + "." };
+            }
+            bool saved;
+            using (ServiceBussiness business = new ServiceBussiness())
+            {
+                saved = business.UpdateServerPropertyByKey(Name, Value.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            }
+            if (saved)
+            {
+                log.InfoFormat("Game option {0} = {1}", Name, Value);
+            }
+            return new { Saved = saved, Reloaded = saved && ReloadServers(eReloadType.gameproperties), Error = saved ? "" : "Lưu thất bại!" };
+        }
+
+        /// <summary>The EXP, gold and guild contribution rates (Rate table) the game servers use, 1 = normal.</summary>
+        public static object GetRates()
+        {
+            using AdminBussiness business = new AdminBussiness();
+            Dictionary<int, double> rates = business.GetRates();
+            return new { Exp = rates[AdminBussiness.ExperienceRate], Gold = rates[AdminBussiness.RichesRate], Offer = rates[AdminBussiness.OfferRate] };
+        }
+
+        /// <summary>Sets a rate (Type: 0 EXP, 1 gold, 2 guild contribution) on every game server, valid all the time.</summary>
+        public static object SetRate(int Type, double Rate)
+        {
+            if (Type < AdminBussiness.ExperienceRate || Type > AdminBussiness.OfferRate)
+            {
+                return new { Saved = false, Reloaded = false, Error = "Loại tỉ lệ không tồn tại." };
+            }
+            if (double.IsNaN(Rate) || Rate < 0.1 || Rate > 100)
+            {
+                return new { Saved = false, Reloaded = false, Error = "Tỉ lệ phải từ 0.1 đến 100." };
+            }
+            bool saved;
+            using (AdminBussiness business = new AdminBussiness())
+            {
+                saved = business.SetRate(Type, Rate);
+            }
+            if (saved)
+            {
+                log.InfoFormat("Rate type {0} = x{1}", Type, Rate);
+            }
+            return new { Saved = saved, Reloaded = saved && ReloadServers(eReloadType.rate), Error = saved ? "" : "Lưu thất bại!" };
+        }
+
+        /// <summary>A character's VIP, found like the SendMail receiver (account name, character name or ID).</summary>
+        public static object GetVip(string UserName)
+        {
+            using PlayerBussiness business = new PlayerBussiness();
+            PlayerInfo player = FindPlayer(business, UserName);
+            if (player == null)
+            {
+                return new { Found = false, Error = "Không tìm thấy nhân vật " + UserName + "." };
+            }
+            bool active = player.typeVIP > 0 && player.VIPExpireDay > DateTime.Now;
+            return new
+            {
+                Found = true,
+                NickName = player.NickName,
+                Level = active ? player.VIPLevel : 0,
+                Expire = active ? player.VIPExpireDay.ToString("dd/MM/yyyy") : "",
+                Error = ""
+            };
+        }
+
+        /// <summary>
+        /// Gives a character VIP Level (1-9) for Days days, or removes it (Level 0). The game server keeps an online
+        /// character's VIP in memory and saves it over the database, so an online character is logged out first
+        /// (Center KitoffUser), and the change is written once the game server has saved them (State back to 0).
+        /// VIPExp is set to the start of the level (VIPExpForEachLv in Server_Config).
+        /// </summary>
+        public static object SetVip(string UserName, int Level, int Days)
+        {
+            if (Level < 0 || Level > 9)
+            {
+                return new { Saved = false, Message = "Cấp VIP phải từ 0 đến 9." };
+            }
+            if (Level > 0 && (Days < 1 || Days > 36500))
+            {
+                return new { Saved = false, Message = "Số ngày phải từ 1 đến 36500." };
+            }
+            PlayerInfo player;
+            using (PlayerBussiness players = new PlayerBussiness())
+            {
+                player = FindPlayer(players, UserName);
+            }
+            if (player == null)
+            {
+                return new { Saved = false, Message = "Không tìm thấy nhân vật " + UserName + "." };
+            }
+
+            bool kicked = false;
+            try
+            {
+                using CenterServiceClient center = new CenterServiceClient();
+                kicked = center.KitoffUser(player.ID, "Quản trị viên đang cập nhật VIP cho bạn. Vui lòng đăng nhập lại sau vài giây.");
+            }
+            catch (Exception e)
+            {
+                log.Warn("SetVip: the center server could not be reached", e);
+            }
+            using AdminBussiness business = new AdminBussiness();
+            if (kicked)
+            {
+                // Logging out ends with State = 0 and the save of the character (GamePlayer.Quit).
+                DateTime giveUp = DateTime.Now.AddSeconds(20);
+                while (business.GetState(player.ID) != 0 && DateTime.Now < giveUp)
+                {
+                    System.Threading.Thread.Sleep(500);
+                }
+                if (business.GetState(player.ID) != 0)
+                {
+                    return new { Saved = false, Message = "Nhân vật " + player.NickName + " chưa thoát khỏi game. Thử lại sau ít phút." };
+                }
+                System.Threading.Thread.Sleep(1500); // the rest of the save (bags, VIP) follows State
+            }
+            else if (business.GetState(player.ID) != 0)
+            {
+                return new { Saved = false, Message = "Nhân vật " + player.NickName + " đang online và không thể cho thoát (máy chủ trung tâm không phản hồi). Hãy để người chơi thoát game rồi thử lại." };
+            }
+
+            int exp = 0;
+            if (Level > 0)
+            {
+                using ServiceBussiness service = new ServiceBussiness();
+                string[] levels = (service.GetServerPropertyByKey("VIPExpForEachLv")?.Value ?? "").Split('|');
+                if (Level <= levels.Length)
+                {
+                    int.TryParse(levels[Level - 1], out exp);
+                }
+            }
+            // typeVIP 2 is the VIP bought for 3 months or more (GamePlayer.SetTypeVIP).
+            int typeVip = Level == 0 ? 0 : (Days >= 93 ? 2 : 1);
+            DateTime expire = Level == 0 ? DateTime.Now : DateTime.Now.AddDays(Days);
+            if (!business.SetVip(player.ID, typeVip, Level, exp, expire))
+            {
+                return new { Saved = false, Message = "Lưu thất bại!" };
+            }
+            log.InfoFormat("VIP of {0} ({1}) = level {2} for {3} days", player.NickName, player.ID, Level, Days);
+            string done = Level == 0
+                ? "Đã bỏ VIP của " + player.NickName + "."
+                : "Đã đặt VIP " + Level + " cho " + player.NickName + " đến " + expire.ToString("dd/MM/yyyy") + ".";
+            return new { Saved = true, Message = done + (kicked ? " Nhân vật đã được cho thoát game để cập nhật, hãy đăng nhập lại." : "") };
+        }
+
+        /// <summary>Asks the center server to make every server re-read some data; false when it cannot be reached.</summary>
+        private static bool ReloadServers(eReloadType type)
+        {
+            try
+            {
+                using CenterServiceClient center = new CenterServiceClient();
+                return center.Reload(type.ToString());
+            }
+            catch (Exception e)
+            {
+                log.Warn("Reloading " + type + " on the servers failed", e);
+                return false;
+            }
+        }
+
         /// <summary>The server notices (Edictum_List) for the "Thông báo" page (Admin/notice.aspx).</summary>
         public static object GetEdictums()
         {

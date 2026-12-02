@@ -112,8 +112,7 @@ first child of the left and right table columns */
 {
     padding: 5px 0px;
     margin: 7px 5px 10px 5px;
-    min-height: 510px;
-    height: 618px;
+    min-height: 618px; /* grows with the page (it was a fixed height: longer pages ran under the footer) */
 }
 
 .footer

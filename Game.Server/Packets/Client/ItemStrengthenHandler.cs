@@ -112,7 +112,8 @@ namespace Game.Server.Packets.Client
                     item.IsBinds = isBinds;
                     client.Player.StoreBag.ClearBag();
                     //client.Player.StoreBag.SaveToDatabase();
-                    double num7 = Math.Floor((num5 + num6 + num4 + num3) * 100.0);
+                    // Cấu hình: StrengthenRatePercent scales the chance (100 = normal).
+                    double num7 = Math.Floor((num5 + num6 + num4 + num3) * 100.0 * GameProperties.StrengthenRateFactor);
                     int num8 = random.Next(10000);
                     if (client.Player.isPlayerWarrior())
                     {

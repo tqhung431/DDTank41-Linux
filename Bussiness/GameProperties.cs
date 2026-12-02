@@ -88,6 +88,31 @@ namespace Bussiness
         [ConfigProperty("BotMatchIgnoreAimTime", "In matches against bots, the time spent aiming does not delay the next turn", false)]
 		public static bool BotMatchIgnoreAimTime;
 
+        // Number options of the admin site's "Cấu hình" page. Whole numbers (percent): Convert.ChangeType in
+        // LoadProperty reads decimals with the machine's culture. The initial values apply where GameProperties is
+        // never loaded (Fighting.Service) and keep the original game there.
+
+        [ConfigProperty("StrengthenRatePercent", "Strengthening success chance, in percent of the normal chance (100 = normal, 200 = twice)", 100)]
+		public static int StrengthenRatePercent = 100;
+
+        [ConfigProperty("DropLuckPercent", "Boxes and battle drops: 0 = normal odds, 100 = every item of the list equally likely (rare items come more often)", 0)]
+		public static int DropLuckPercent = 0;
+
+        /// <summary>Factor for the strengthening success chance; 1 for a missing or invalid value.</summary>
+        public static double StrengthenRateFactor => StrengthenRatePercent > 0 ? StrengthenRatePercent / 100.0 : 1.0;
+
+        /// <summary>
+        /// Boxes (ItemBoxMgr) and drops (DropInventory) roll a number up to the largest Random of the list and keep
+        /// the items whose Random is at least that number, so items with a small Random (the rare ones) are kept
+        /// less often. DropLuckPercent lowers the roll: 0 keeps it, 100 makes it 0 (every item kept, then one is
+        /// picked at random). Apply it to the final roll, after any check of the roll itself.
+        /// </summary>
+        public static int ApplyDropLuck(int roll)
+        {
+            int luck = Math.Clamp(DropLuckPercent, 0, 100);
+            return (int)((long)roll * (100 - luck) / 100);
+        }
+
         [ConfigProperty("SkipCheckCode", "Never show the anti-bot captcha (pick the number) to players", false)]
 		public static bool SkipCheckCode;
 

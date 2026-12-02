@@ -196,8 +196,10 @@ Port 16201 (see [Ports](#ports)); <http://127.0.0.1:8081/> without Docker. The p
 - **SendMail:** mail with up to 5 items (strengthen level, hợp thành, expiry), or xu, vàng and lễ kim. The
   receiver can be an account name, a character name or a character ID. Online players get the mail
   immediately.
-- **Cấu hình:** game options, such as strengthening always succeeding or no captcha (the full list is in
-  [CHANGES.md](CHANGES.md#options-on-the-admin-site-cấu-hình)). A change applies to the running server at once.
+- **Cấu hình:** game options, such as strengthening always succeeding or no captcha, the EXP, gold and guild
+  contribution rates, the strengthening success chance, luck for boxes and battle drops, and VIP for a character
+  (the full list is in [CHANGES.md](CHANGES.md#options-on-the-admin-site-cấu-hình)). A change applies to the running
+  server at once.
 - **Thông báo:** the server notices players see when they log in. Changes apply without a restart.
 
 ## Development without Docker
