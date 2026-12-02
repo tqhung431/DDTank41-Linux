@@ -19,8 +19,11 @@ layers): the CDN answers 404 for those. Each URL is requested through the runnin
 resource-cache/ are skipped, and 404s are remembered in resource-cache/.prefetch-missing.txt so
 a second run only tries new names (--retry-missing to try them again).
 
-Usage: deploy/prefetch-resources.py [--base http://127.0.0.1:8080] [--jobs 8] [--delay S] [--dry-run] [--sample N]
-Needs: Tank.Web running with Web.ResourceUpstream set, the database container (deploy/.env).
+Works with both setups, picked from the .env file that exists (or --docker / --local):
+  * Docker (deploy/docker/.env): Tank.Web on 16200, cache in deploy/docker/data/resource-cache;
+  * without Docker (deploy/.env): Tank.Web on 8080, cache in resource-cache/ at the repository root.
+Usage: deploy/prefetch-resources.py [--docker|--local] [--base URL] [--jobs 8] [--delay S] [--dry-run] [--sample N]
+Needs: the game running (Tank.Web with Web.ResourceUpstream set) and its MariaDB container.
 """
 import argparse
 import concurrent.futures
@@ -35,13 +38,11 @@ import urllib.request
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
-CACHE = os.path.join(ROOT, "resource-cache")
-LOCAL = os.path.join(ROOT, "resource")
-MISSING = os.path.join(CACHE, ".prefetch-missing.txt")
+# Set by setup() for the Docker or the local (no Docker) setup.
+ENV_FILE = CACHE = LOCAL = MISSING = None
 CONFIG_XML = os.path.join(ROOT, "Source Flash", "FlashSV1", "config.xml")
 SCRIPTS = os.path.join(ROOT, "Game.Server", "GameServerScript")
 
-CONTAINER = "ddtank-mssql"
 DATABASE = "Project_Game34"
 
 # EquipType.TYPES (index = CategoryID)
@@ -52,9 +53,39 @@ UNSEXED = {8, 9, 14, 28, 29}            # image/equip/{type}/{pic}/icon.png
 LAYERS = (1, 2, 3)                      # colour layers: icon_N.png and N/show.png
 
 
+def setup(mode):
+    """Picks the Docker or the local setup: .env file, resource folders, MariaDB container, Tank.Web address."""
+    global ENV_FILE, CACHE, LOCAL, MISSING
+    docker_env = os.path.join(HERE, "docker", ".env")
+    local_env = os.path.join(HERE, ".env")
+    if mode is None:
+        if os.path.exists(docker_env) and os.path.exists(local_env):
+            sys.exit("both deploy/docker/.env and deploy/.env exist: pass --docker or --local")
+        mode = "docker" if os.path.exists(docker_env) else "local"
+    ENV_FILE = docker_env if mode == "docker" else local_env
+    if not os.path.exists(ENV_FILE):
+        sys.exit(f"{os.path.relpath(ENV_FILE, ROOT)} not found: set up the game first (see the README)")
+    if mode == "docker":
+        data = os.path.join(HERE, "docker", "data")
+        CACHE, LOCAL = os.path.join(data, "resource-cache"), os.path.join(data, "resource")
+        base = "http://127.0.0.1:16200"
+        r = subprocess.run(["docker", "compose", "ps", "-q", "mariadb"], cwd=os.path.join(HERE, "docker"),
+                           capture_output=True, text=True)
+        container = r.stdout.strip()
+        if r.returncode != 0 or not container:
+            sys.exit("the MariaDB container is not running: cd deploy/docker && docker compose up -d")
+    else:
+        CACHE, LOCAL = os.path.join(ROOT, "resource-cache"), os.path.join(ROOT, "resource")
+        env = load_env()
+        base = f"http://127.0.0.1:{8080 + int(env.get('DDTANK_PORT_OFFSET', '0') or 0)}"
+        container = env.get("DDTANK_MARIADB_CONTAINER", "ddtank-mariadb")
+    MISSING = os.path.join(CACHE, ".prefetch-missing.txt")
+    return container, base
+
+
 def load_env():
     env = {}
-    with open(os.path.join(HERE, ".env")) as f:
+    with open(ENV_FILE) as f:
         for line in f:
             if "=" in line and not line.lstrip().startswith("#"):
                 k, v = line.rstrip("\n").split("=", 1)
@@ -62,13 +93,13 @@ def load_env():
     return env
 
 
-def query(password, sql):
-    """Rows of a query, as lists of strings."""
-    cmd = ["docker", "exec", "-e", "SQLCMDPASSWORD=" + password, CONTAINER, "/opt/mssql-tools18/bin/sqlcmd",
-           "-C", "-S", "localhost", "-U", "sa", "-d", DATABASE, "-h", "-1", "-W", "-s", "\t",
-           "-Q", "SET NOCOUNT ON; " + sql]
-    r = subprocess.run(cmd, capture_output=True)
-    if r.returncode != 0:  # report sqlcmd's message, not the command line (it holds the password)
+def query(db, sql):
+    """Rows of a query, as lists of strings (NULL comes back as "NULL")."""
+    container, password = db
+    # MYSQL_PWD is passed by name (docker exec copies its value from this process), not on the command line.
+    cmd = ["docker", "exec", "-e", "MYSQL_PWD", container, "mariadb", "-uroot", "-N", "-B", "-D", DATABASE, "-e", sql]
+    r = subprocess.run(cmd, capture_output=True, env={**os.environ, "MYSQL_PWD": password})
+    if r.returncode != 0:
         sys.exit(f"query failed: {sql}\n{(r.stdout + r.stderr).decode('utf-8', 'replace').strip()}")
     out = r.stdout.decode("utf-8", "replace")
     return [line.split("\t") for line in out.splitlines() if line.strip()]
@@ -120,10 +151,10 @@ def map_paths(map_id, fore, back, dead):
     return out
 
 
-def candidates(password):
+def candidates(db):
     paths = set()
 
-    for cat, pic, sex in query(password, "SELECT DISTINCT CategoryID, Pic, NeedSex FROM Shop_Goods WHERE Pic <> ''"):
+    for cat, pic, sex in query(db, "SELECT DISTINCT CategoryID, Pic, NeedSex FROM Shop_Goods WHERE Pic <> ''"):
         paths.update(item_paths(int(cat), pic, int(sex)))
     for cat in SEXED:  # the "default" (nothing equipped) look
         for s in ("m", "f"):
@@ -133,7 +164,7 @@ def candidates(password):
                 else:
                     paths.update(f"image/equip/{s}/{TYPES[cat]}/default/{n}/{f}" for f in ("show.png", "game.png"))
 
-    for ball_id, blast, crater in query(password, "SELECT ID, BombPartical, Crater FROM Ball"):
+    for ball_id, blast, crater in query(db, "SELECT ID, BombPartical, Crater FROM Ball"):
         paths.add(f"image/bomb/bullet/bullet{ball_id}.swf")
         paths.add(f"image/bomb/blastout/blastout{ball_id}.swf")
         if blast.strip() and blast != "NULL":
@@ -142,10 +173,10 @@ def candidates(password):
             paths.update(f"image/bomb/crater/{crater.strip()}/{f}" for f in ("crater.png", "craterbrink.png"))
 
     music = set()
-    for map_id, fore, back, dead, bgm in query(password, "SELECT ID, ISNULL(ForePic,''), ISNULL(BackPic,''), ISNULL(DeadPic,''), ISNULL(BackMusic,'') FROM Game_Map"):
+    for map_id, fore, back, dead, bgm in query(db, "SELECT ID, IFNULL(ForePic,''), IFNULL(BackPic,''), IFNULL(DeadPic,''), IFNULL(BackMusic,'') FROM Game_Map"):
         paths.update(map_paths(map_id, fore.strip(), back.strip(), dead.strip()))
         music.update(m for m in re.split(r"[,|]", bgm) if m.strip().isdigit())
-    for (pic,) in query(password, "SELECT DISTINCT Pic FROM Pve_Info WHERE Pic <> ''"):
+    for (pic,) in query(db, "SELECT DISTINCT Pic FROM Pve_Info WHERE Pic <> ''"):
         paths.update(map_paths(pic.strip(), "", "", ""))
     try:
         with open(CONFIG_XML, encoding="utf-8") as f:
@@ -156,20 +187,20 @@ def candidates(password):
         pass
     paths.update(f"sound/{m.strip()}.flv" for m in music)
 
-    for (res,) in query(password, "SELECT DISTINCT ResourcesPath FROM NPC_Info WHERE ResourcesPath LIKE 'image/%'"):
+    for (res,) in query(db, "SELECT DISTINCT ResourcesPath FROM NPC_Info WHERE ResourcesPath LIKE 'image/%'"):
         paths.add(res.strip())
-    for pic, asset in query(password, "SELECT DISTINCT Pic, ISNULL(GameAssetUrl,'') FROM Pet_Template_Info"):
+    for pic, asset in query(db, "SELECT DISTINCT Pic, IFNULL(GameAssetUrl,'') FROM Pet_Template_Info"):
         if pic.strip():
             paths.update([f"image/pet/{pic.strip()}.png", f"image/pet/{pic.strip()}/icon.png"])
         if asset.strip():
             paths.update([f"image/game/pet/{asset.strip()}.swf", f"image/gameasset/{asset.strip()}.swf"])
     for table in ("Pet_Skill_Info", "Pet_Skill_Element_Info"):
-        for pic, effect in query(password, f"SELECT DISTINCT ISNULL(Pic,''), ISNULL(EffectPic,'') FROM {table}"):
+        for pic, effect in query(db, f"SELECT DISTINCT IFNULL(Pic,''), IFNULL(EffectPic,'') FROM {table}"):
             if pic.strip() and pic.strip() != "-1":
                 paths.add(f"image/petskill/{pic.strip()}/icon.png")
             if effect.strip():
                 paths.add(f"image/skilleffect/{effect.strip()}.swf")
-    for (pic,) in query(password, "SELECT DISTINCT PicID FROM Achievement"):
+    for (pic,) in query(db, "SELECT DISTINCT PicID FROM Achievement"):
         paths.add(f"image/effort/{pic.strip()}/icon.png")
 
     # files the mission scripts make the client load (bombs/... come from the flash site, not here)
@@ -204,7 +235,10 @@ def existing_files():
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
-    ap.add_argument("--base", default="http://127.0.0.1:8080", help="Tank.Web address")
+    where = ap.add_mutually_exclusive_group()
+    where.add_argument("--docker", dest="mode", action="store_const", const="docker", help="the Docker setup (deploy/docker)")
+    where.add_argument("--local", dest="mode", action="store_const", const="local", help="the setup without Docker (deploy/.env)")
+    ap.add_argument("--base", help="Tank.Web address (default: http://127.0.0.1:16200 with Docker, :8080 without)")
     ap.add_argument("--jobs", type=int, default=8, help="parallel requests (be gentle with the CDN)")
     ap.add_argument("--dry-run", action="store_true", help="only count what would be fetched")
     ap.add_argument("--delay", type=float, default=0.0, help="seconds each worker waits between requests")
@@ -212,7 +246,10 @@ def main():
     ap.add_argument("--retry-missing", action="store_true", help="also retry names that were 404 before")
     args = ap.parse_args()
 
-    paths = candidates(load_env()["MSSQL_SA_PASSWORD"])
+    container, base = setup(args.mode)
+    args.base = args.base or base
+    print(f"game: {args.base}, cache: {os.path.relpath(CACHE, ROOT)}")
+    paths = candidates((container, load_env()["MARIADB_ROOT_PASSWORD"]))
     have = existing_files()
     missing = set()
     if os.path.exists(MISSING) and not args.retry_missing:

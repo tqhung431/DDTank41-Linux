@@ -151,14 +151,42 @@ If you have your own resource files, put it in `deploy/docker/data/resource`. Th
 3. Get file from `DDTANK_RESOURCE_UPSTREAM`
 
 
-Instead of get the file on demain, you could download everything ahead of time, run this while the servers run without Docker (with Docker, copy a
-filled `resource-cache/` into `deploy/docker/data/resource-cache/` instead). It works out the file names from
-the database and skips files that are already cached or known to be missing, so you can stop it and run it
-again:
+(Without Docker, the folders are `resource/` and `resource-cache/` at the repository root.)
+
+**Download everything ahead of time (recommended).** Fetching files on demand makes the first match on each map
+slow, and if the upstream is slow or unreachable from the server, the match loading screen stops below 100% and
+sends you back to the room after its 64-second countdown (see [Troubleshooting](#troubleshooting)). Run this
+once while the game is running (Docker or not, it uses whichever `.env` exists). It works out the file names from
+the database and skips files that are already cached or known to be missing, so you can stop it and run it again:
 
 ```bash
 python3 deploy/prefetch-resources.py --jobs 2 --delay 0.2
 ```
+
+Keep a copy of the filled `resource-cache/`: copied into another server's cache folder, it saves the download, and
+it keeps the game playable if the upstream ever goes away.
+
+## Troubleshooting
+
+**Match loading stops below 100%, then you are back in the room.** The loading screen waits until every file of the
+match (map, bombs, every player's outfit and weapon, pets) has loaded, for 64 seconds (94 in dungeons). A file that
+cannot be downloaded or arrives too late keeps it below 100%. Look for upstream errors and slow files:
+
+```bash
+grep -E "Upstream|fetch failed|Not caching" deploy/docker/data/logs/web.log | tail -20
+```
+```bash
+grep " /resource/" deploy/docker/data/logs/web.log | awk '{ms = $NF; sub("ms", "", ms); if (ms + 0 > 5000) print}' | tail -20
+```
+
+`Upstream fetch failed` or files taking several seconds mean the server cannot reach `DDTANK_RESOURCE_UPSTREAM`
+well (it is in Vietnam; a server abroad, e.g. in a cloud region far away, can be slow or blocked): download
+everything ahead of time (above), or copy a filled cache from a machine that can reach it. A match that has loaded
+once on a map is faster the next time, because its files are then cached.
+
+**The game feels a bit slow.** The Flash client runs in Ruffle, an emulator, so it needs a reasonably fast PC and a
+browser with hardware acceleration on (Chrome or Edge work best). Also keep the server close to the players: every
+shot goes to the server and back, plus a detour through Cloudflare with the quick tunnel.
 
 ## Admin site
 

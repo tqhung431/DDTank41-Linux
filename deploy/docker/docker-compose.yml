@@ -53,6 +53,8 @@ services:
       - "16200:16200"
       - "${DDTANK_ADMIN_BIND:-127.0.0.1}:16201:16201"
     volumes:
+      # Your own game art pack, if you have one (read-only; files here win over the cache and the upstream).
+      - ./data/resource:/data/resource:ro
       # Game art fetched from DDTANK_RESOURCE_UPSTREAM; copy an existing resource-cache/ in here to skip that.
       - ./data/resource-cache:/data/resource-cache
       - ./data/logs:/var/log/ddtank

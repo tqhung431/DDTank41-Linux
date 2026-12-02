@@ -14,7 +14,9 @@
 set -euo pipefail
 
 if [ "$(id -u)" = 0 ]; then
-  chown -R app:app /data /var/log/ddtank
+  # Only what the servers write: /data/resource is the read-only art pack (docker-compose.yml).
+  chown app:app /data
+  chown -R app:app /data/resource-cache /var/log/ddtank
   HOME=/home/app exec setpriv --reuid=app --regid=app --init-groups "$0" "$@"
 fi
 
