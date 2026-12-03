@@ -97,6 +97,9 @@ namespace Tank.Web
                         response.Dispose();
                         response = retry;
                         target = lowerTarget;
+                        // Cache it under the upstream's spelling, where deploy/prefetch-resources.py puts it too,
+                        // rather than making a second folder in the client's spelling.
+                        cacheFile = CachePath(lower);
                     }
                     else
                     {

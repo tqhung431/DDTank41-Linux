@@ -131,6 +131,12 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Database and hosting
 
+- **Match loading stuck at 98% after downloading the art:** the art cache can hold the same folder in two
+  spellings (`image/bomb/blastOut/` from the game's requests, `image/bomb/blastout/` from
+  `prefetch-resources.py`), each with different files. The server looked in the first matching folder only, so
+  the other folder's files could not be found and had to come from VNG again; when that failed, an item of the
+  match never loaded. Every matching folder is now searched, and a file VNG has only in lower case is cached under
+  that name, like the pre-download does.
 - **Database moved to MariaDB:** SQL Server needs about 2 GB of RAM and has no ARM build. The
   procedures were translated to MariaDB (see [Database](README.md#database)).
 - **Old code, newer database:** some stored procedures in the original database expected different

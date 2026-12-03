@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Microsoft.Extensions.FileProviders;
@@ -51,37 +52,47 @@ namespace Tank.Web
                 .Any(segment => BlockedSegments.Contains(segment, StringComparer.OrdinalIgnoreCase));
         }
 
-        /// <summary>Returns the on-disk relative path matching <paramref name="subpath"/> ignoring case, or null.</summary>
+        /// <summary>
+        /// Returns the on-disk relative path matching <paramref name="subpath"/> ignoring case, or null. Folders can exist
+        /// in several spellings (image/bomb/blastOut/ cached from the client's requests, image/bomb/blastout/ from
+        /// deploy/prefetch-resources.py), each holding different files: every matching folder is tried, the exact
+        /// spelling first. Taking only the first one hid the files of the other folder (match loading stuck below 100%).
+        /// </summary>
         private string Resolve(string subpath)
         {
-            string current = root;
             string[] segments = subpath.Split('/', StringSplitOptions.RemoveEmptyEntries);
-            for (int i = 0; i < segments.Length; i++)
+            if (segments.Length == 0 || segments.Any(segment => segment == "." || segment == ".."))
             {
-                if (segments[i] == "." || segments[i] == "..")
-                {
-                    return null;
-                }
-                bool last = i == segments.Length - 1;
-                string match = null;
-                try
-                {
-                    var candidates = last ? Directory.EnumerateFiles(current) : Directory.EnumerateDirectories(current);
-                    match = candidates.FirstOrDefault(p => string.Equals(Path.GetFileName(p), segments[i], StringComparison.OrdinalIgnoreCase));
-                }
-                catch (IOException)
-                {
-                }
-                catch (UnauthorizedAccessException)
-                {
-                }
-                if (match == null)
-                {
-                    return null;
-                }
-                current = match;
+                return null;
             }
-            return Path.GetRelativePath(root, current).Replace(Path.DirectorySeparatorChar, '/');
+            string found = ResolveFrom(root, segments, 0);
+            return found == null ? null : Path.GetRelativePath(root, found).Replace(Path.DirectorySeparatorChar, '/');
+        }
+
+        private static string ResolveFrom(string directory, string[] segments, int index)
+        {
+            bool last = index == segments.Length - 1;
+            List<string> matches;
+            try
+            {
+                matches = (last ? Directory.EnumerateFiles(directory) : Directory.EnumerateDirectories(directory))
+                    .Where(p => string.Equals(Path.GetFileName(p), segments[index], StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(p => Path.GetFileName(p) == segments[index] ? 0 : 1)
+                    .ToList();
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                return null;
+            }
+            foreach (string match in matches)
+            {
+                string found = last ? match : ResolveFrom(match, segments, index + 1);
+                if (found != null)
+                {
+                    return found;
+                }
+            }
+            return null;
         }
     }
 }
