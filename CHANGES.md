@@ -78,6 +78,10 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Game client (browser / Ruffle)
 
+- **Two "Chọn phó bản" titles in a dungeon room:** before a dungeon is chosen, the room shows
+  `image/map/10000/show1.jpg`, which in today's art already has a "Chọn phó bản" title, and the client drew its
+  own "CHỌN PHÓ BẢN" button over it. The button now shows on mouse over only, as it already did over a chosen
+  dungeon; clicking the picture still opens the dungeon list.
 - **What a stuck match loading waits for:** when match loading has not finished after 50 seconds (the server
   gives up at 61), the client sends the list of what is still missing (bombs, map, players' outfits, pets)
   to the server's log: `Match loading timed out ... still waiting for: ...`. The game built this list but

@@ -19,7 +19,6 @@ package room.view.bigMapInfoPanel
    
    public class DungeonBigMapInfoPanel extends MissionRoomBigMapInfoPanel
    {
-       
       
       private var _chooseBtn:SimpleBitmapButton;
       
@@ -65,7 +64,7 @@ package room.view.bigMapInfoPanel
                this._chooseBtn.visible = false;
                return;
             }
-            this._chooseBtn.alpha = 1;
+            this._chooseBtn.alpha = 0;
          }
       }
       
@@ -99,6 +98,9 @@ package room.view.bigMapInfoPanel
          _pos1 = ComponentFactory.Instance.creatCustomObject("room.dropListPos1");
          _pos2 = ComponentFactory.Instance.creatCustomObject("room.dropListPos2");
          this._chooseBtn = ComponentFactory.Instance.creatComponentByStylename("asset.room.selectDungeonButton");
+         // Nothing chosen yet: the panel shows image/map/10000/show1.jpg, which in the art served today already has its own
+         // "Chọn phó bản" title, so this button (with its own title) only shows on mouse over, as it does over a chosen dungeon.
+         this._chooseBtn.alpha = 0;
          this._chooseBtn.transparentEnable = true;
          this._chooseBtn.displacement = false;
          this._chooseBtn.visible = false;
@@ -109,7 +111,7 @@ package room.view.bigMapInfoPanel
          addChild(_dropList);
          _dropList.visible = true;
          _info = RoomManager.Instance.current;
-         if(_info)
+         if(Boolean(_info))
          {
             _info.addEventListener(RoomEvent.MAP_CHANGED,this.__onMapChanged);
             _info.addEventListener(RoomEvent.HARD_LEVEL_CHANGED,__updateHard);
@@ -169,7 +171,7 @@ package room.view.bigMapInfoPanel
          }
          else
          {
-            this._chooseBtn.alpha = 1;
+            this._chooseBtn.alpha = 0;
          }
       }
       
@@ -194,7 +196,7 @@ package room.view.bigMapInfoPanel
       override protected function updateMap() : void
       {
          super.updateMap();
-         if(_info.selfRoomPlayer && _info.mapId != 12016)
+         if(Boolean(_info.selfRoomPlayer) && _info.mapId != 12016)
          {
             this._chooseBtn.visible = _info.selfRoomPlayer.isHost;
          }
@@ -203,11 +205,11 @@ package room.view.bigMapInfoPanel
       override protected function solvePath() : String
       {
          var _loc1_:String = PathManager.SITE_MAIN + "image/map/";
-         if(_info && _info.mapId > 0)
+         if(Boolean(_info) && _info.mapId > 0)
          {
             if(_info.isOpenBoss)
             {
-               if(_info.pic && _info.pic.length > 0)
+               if(Boolean(_info.pic) && _info.pic.length > 0)
                {
                   _loc1_ += _info.mapId + "/" + _info.pic;
                }
@@ -233,3 +235,4 @@ package room.view.bigMapInfoPanel
       }
    }
 }
+

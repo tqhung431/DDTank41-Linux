@@ -37,6 +37,10 @@
 #   roomLoading.view.RoomLoadingView
 #                  when match loading times out, the list of what is still missing (built by checkProgress and
 #                  never shown) goes to the server's log through Request/ClientLog.ashx.
+#   room.view.bigMapInfoPanel.DungeonBigMapInfoPanel
+#                  the "choose a dungeon" button shows only on mouse over, also before a dungeon is chosen: the
+#                  picture behind it (image/map/10000/show1.jpg, today's art) has its own "Chọn phó bản" title,
+#                  and the two titles were drawn over each other.
 #
 # 1.png is the character creation module. It starts with a 37-byte "road7<md5>" header that Loading.swf
 # compares with md5.xml; the header is put back unchanged, so md5.xml needs no change. Its classes are
@@ -68,6 +72,7 @@ CLASSES=(
   ddt.view.tips.GoodTip
   ddt.view.character.BaseLightLayer
   roomLoading.view.RoomLoadingView
+  room.view.bigMapInfoPanel.DungeonBigMapInfoPanel
 )
 
 REGISTER_CLASSES=(
