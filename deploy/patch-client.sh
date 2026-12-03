@@ -41,6 +41,10 @@
 #                  the "choose a dungeon" button shows only on mouse over, also before a dungeon is chosen: the
 #                  picture behind it (image/map/10000/show1.jpg, today's art) has its own "Chọn phó bản" title,
 #                  and the two titles were drawn over each other.
+#   store.data.StoreModel
+#                  the ghost stone list is made before the bags are sorted in: it was made after, so a character
+#                  with a ghost stone (CategoryID 11, Property1 117/118) got Error #1009 entering the lobby, which
+#                  never showed.
 #
 # 1.png is the character creation module. It starts with a 37-byte "road7<md5>" header that Loading.swf
 # compares with md5.xml; the header is put back unchanged, so md5.xml needs no change. Its classes are
@@ -73,6 +77,7 @@ CLASSES=(
   ddt.view.character.BaseLightLayer
   roomLoading.view.RoomLoadingView
   room.view.bigMapInfoPanel.DungeonBigMapInfoPanel
+  store.data.StoreModel
 )
 
 REGISTER_CLASSES=(

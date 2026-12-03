@@ -1,23 +1,25 @@
 package store.data
 {
-   import com.pickgliss.ui.ComponentFactory;  
-   import flash.events.EventDispatcher;
-   import flash.utils.Dictionary;   
+   import com.pickgliss.ui.ComponentFactory;
    import ddt.data.BagInfo;
    import ddt.data.EquipType;
    import ddt.data.StoneType;
    import ddt.data.goods.InventoryItemInfo;
    import ddt.data.player.PlayerInfo;
    import ddt.data.player.SelfInfo;
-   import ddt.events.BagEvent;   
+   import ddt.events.BagEvent;
+   import ddt.manager.PlayerManager;
+   import flash.events.EventDispatcher;
+   import flash.utils.Dictionary;
    import road7th.data.DictionaryData;
    import road7th.data.DictionaryEvent;
    import store.events.StoreBagEvent;
    import store.events.UpdateItemEvent;
-   import ddt.manager.PlayerManager;
    
    public class StoreModel extends EventDispatcher
    {
+      
+      private static var _holeExpModel:HoleExpModel;
       
       private static const FORMULA_FLOCCULANT:int = 11301;
       
@@ -36,8 +38,6 @@ package store.data
       private static const RING_TIANYU:int = 9002;
       
       private static const RIN_GZHUFU:int = 8002;
-      
-      private static var _holeExpModel:HoleExpModel; 
       
       private var _info:SelfInfo;
       
@@ -74,12 +74,12 @@ package store.data
       private var _exaltRock:DictionaryData;
       
       private var _canWishBeadEqpmtList:DictionaryData;
-	  
-	  private var _canLatentEnergyEqpmtList:DictionaryData;
+      
+      private var _canLatentEnergyEqpmtList:DictionaryData;
       
       private var _wishBeadRock:DictionaryData;
-	  
-	  private var _potentialRock:DictionaryData;
+      
+      private var _potentialRock:DictionaryData;
       
       private var _currentPanel:int;
       
@@ -92,10 +92,10 @@ package store.data
       public var rateList3:Dictionary;
       
       public var rateList4:Dictionary;
-	  
-	  private var _canGhostEquipList:DictionaryData;
-	  
-	  private var _canGhostPropList:DictionaryData;
+      
+      private var _canGhostEquipList:DictionaryData;
+      
+      private var _canGhostPropList:DictionaryData;
       
       public function StoreModel(param1:PlayerInfo)
       {
@@ -147,13 +147,16 @@ package store.data
          this._canEmbedPropList = new DictionaryData();
          this._canExaltEqpmtList = new DictionaryData();
          this._canWishBeadEqpmtList = new DictionaryData();
-		 this._canLatentEnergyEqpmtList = new DictionaryData();
-		 this._canGhostEquipList = new DictionaryData();
+         this._canLatentEnergyEqpmtList = new DictionaryData();
+         this._canGhostEquipList = new DictionaryData();
          this._exaltRock = new DictionaryData();
          this._wishBeadRock = new DictionaryData();
-		 this._potentialRock = new DictionaryData();
+         this._potentialRock = new DictionaryData();
          this._canRongLiangPropList = new DictionaryData();
          this._canRongLiangEquipmengtList = new DictionaryData();
+         // Made before the bags are sorted in (it was made after: Error #1009 in pickValidItemsOutOf on entering the
+         // lobby, for a character with a ghost stone, CategoryID 11 / Property1 117 or 118, in the bag).
+         this._canGhostPropList = new DictionaryData();
          this.pickValidItemsOutOf(this._equipmentBag,true);
          this.pickValidItemsOutOf(this._propBag,false);
          this._canStrthEqpmtList = this.sortEquipList(this._canStrthEqpmtList);
@@ -169,8 +172,8 @@ package store.data
          this._canExaltEqpmtList = this.sortEquipList(this._canExaltEqpmtList);
          this._canWishBeadEqpmtList = this.sortEquipList(this._canWishBeadEqpmtList);
          this._canRongLiangEquipmengtList = this.sortRoogEquipList(this._canRongLiangEquipmengtList);
-		 this._canGhostEquipList = this.sortEquipList(this._canGhostEquipList);
-		 this._canGhostPropList = new DictionaryData();
+         this._canGhostEquipList = this.sortEquipList(this._canGhostEquipList);
+         this._canGhostPropList = this.sortPropList(this._canGhostPropList);
       }
       
       private function pickValidItemsOutOf(param1:DictionaryData, param2:Boolean) : void
@@ -192,13 +195,13 @@ package store.data
                {
                   this._canRongLiangEquipmengtList.add(this._canRongLiangEquipmengtList.length,_loc3_);
                }
-			   if(_loc3_.Quality >= 4 && (_loc3_.CanCompose || _loc3_.CanStrengthen || _loc3_.isCanLatentEnergy))
-			   {
-				   if(this.isProperTo_CanTransEquipmengtList(_loc3_))
-				   {
-					   this._canTransEquipmengtList.add(this._canTransEquipmengtList.length,_loc3_);
-				   }
-			   }
+               if(_loc3_.Quality >= 4 && (_loc3_.CanCompose || _loc3_.CanStrengthen || _loc3_.isCanLatentEnergy))
+               {
+                  if(this.isProperTo_CanTransEquipmengtList(_loc3_))
+                  {
+                     this._canTransEquipmengtList.add(this._canTransEquipmengtList.length,_loc3_);
+                  }
+               }
                if(this.isProperTo_canLianhuaEquipList(_loc3_))
                {
                   this._canLianhuaEquipList.add(this._canLianhuaEquipList.length,_loc3_);
@@ -215,14 +218,14 @@ package store.data
                {
                   this._canWishBeadEqpmtList.add(this._canWishBeadEqpmtList.length,_loc3_);
                }
-			   if(this.isProperTo_CanLatentEnergyEqpmtList(_loc3_))
-			   {
-				   this._canLatentEnergyEqpmtList.add(this._canLatentEnergyEqpmtList.length,_loc3_);
-			   }
-			   if(this.isProperTo_CanGhostEquipList(_loc3_))
-			   {
-				   this._canGhostEquipList.add(this._canGhostEquipList.length,_loc3_);
-			   }
+               if(this.isProperTo_CanLatentEnergyEqpmtList(_loc3_))
+               {
+                  this._canLatentEnergyEqpmtList.add(this._canLatentEnergyEqpmtList.length,_loc3_);
+               }
+               if(this.isProperTo_CanGhostEquipList(_loc3_))
+               {
+                  this._canGhostEquipList.add(this._canGhostEquipList.length,_loc3_);
+               }
             }
             else
             {
@@ -254,14 +257,14 @@ package store.data
                {
                   this._wishBeadRock.add(this._wishBeadRock.length,_loc3_);
                }
-			   if(this.isProperTo_LatentEnergyList(_loc3_))
-			   {
-				   this._potentialRock.add(this._potentialRock.length,_loc3_);
-			   }
-			   if(this.isProperTo_CanGhostPropList(_loc3_))
-			   {
-				   this._canGhostPropList.add(this._canGhostPropList.length,_loc3_);
-			   }
+               if(this.isProperTo_LatentEnergyList(_loc3_))
+               {
+                  this._potentialRock.add(this._potentialRock.length,_loc3_);
+               }
+               if(this.isProperTo_CanGhostPropList(_loc3_))
+               {
+                  this._canGhostPropList.add(this._canGhostPropList.length,_loc3_);
+               }
             }
          }
       }
@@ -272,8 +275,7 @@ package store.data
          {
             return false;
          }
-         //if(param1.CategoryID == 11 && param1.Property1 == "45")
-		 if(param1.TemplateID == 11150)
+         if(param1.TemplateID == 11150)
          {
             return true;
          }
@@ -286,26 +288,25 @@ package store.data
          {
             return false;
          }
-         //if(param1.CategoryID == 11 && param1.Property1 == "10")
-		 if(param1.TemplateID == 11560 || param1.TemplateID == 11561 || param1.TemplateID == 11562)
+         if(param1.TemplateID == 11560 || param1.TemplateID == 11561 || param1.TemplateID == 11562)
          {
             return true;
          }
          return false;
       }
-	  
-	  private function isProperTo_LatentEnergyList(param1:InventoryItemInfo) : Boolean
-	  {
-		  if(param1.getRemainDate() <= 0)
-		  {
-			  return false;
-		  }
-		  if(param1.CategoryID == 11 && param1.Property1 == "101")
-		  {
-			  return true;
-		  }
-		  return false;
-	  }
+      
+      private function isProperTo_LatentEnergyList(param1:InventoryItemInfo) : Boolean
+      {
+         if(param1.getRemainDate() <= 0)
+         {
+            return false;
+         }
+         if(param1.CategoryID == 11 && param1.Property1 == "101")
+         {
+            return true;
+         }
+         return false;
+      }
       
       private function isProperTo_canRongLiangProperList(param1:InventoryItemInfo) : Boolean
       {
@@ -330,48 +331,48 @@ package store.data
       
       private function updateBag(param1:BagEvent) : void
       {
-         var _loc4_:InventoryItemInfo = null;
-         var _loc5_:InventoryItemInfo = null;
-         var _loc2_:BagInfo = param1.target as BagInfo;
-         var _loc3_:Dictionary = param1.changedSlots;
-         for each(_loc4_ in _loc3_)
+         var _loc2_:InventoryItemInfo = null;
+         var _loc3_:InventoryItemInfo = null;
+         var _loc4_:BagInfo = param1.target as BagInfo;
+         var _loc5_:Dictionary = param1.changedSlots;
+         for each(_loc2_ in _loc5_)
          {
-            _loc5_ = _loc2_.getItemAt(_loc4_.Place);
-            if(_loc5_)
+            _loc3_ = _loc4_.getItemAt(_loc2_.Place);
+            if(Boolean(_loc3_))
             {
-               if(_loc2_.BagType == BagInfo.EQUIPBAG)
+               if(_loc4_.BagType == BagInfo.EQUIPBAG)
                {
-                  this.__updateEquip(_loc5_);
+                  this.__updateEquip(_loc3_);
                }
-               else if(_loc2_.BagType == BagInfo.PROPBAG)
+               else if(_loc4_.BagType == BagInfo.PROPBAG)
                {
-                  this.__updateProp(_loc5_);
+                  this.__updateProp(_loc3_);
                }
             }
-            else if(_loc2_.BagType == BagInfo.EQUIPBAG)
+            else if(_loc4_.BagType == BagInfo.EQUIPBAG)
             {
-               this.removeFrom(_loc4_,this._canStrthEqpmtList);
-               this.removeFrom(_loc4_,this._canCpsEquipmentList);
-               this.removeFrom(_loc4_,this._canTransEquipmengtList);
-               this.removeFrom(_loc4_,this._canLianhuaEquipList);
-               this.removeFrom(_loc4_,this._canEmbedEquipList);
-               this.removeFrom(_loc4_,this._canRongLiangEquipmengtList);
-               this.removeFrom(_loc4_,this._canExaltEqpmtList);
-               this.removeFrom(_loc4_,this._canWishBeadEqpmtList);
-			   this.removeFrom(_loc4_,this._canLatentEnergyEqpmtList);
-			   this.removeFrom(_loc4_,this._canGhostEquipList);
+               this.removeFrom(_loc2_,this._canStrthEqpmtList);
+               this.removeFrom(_loc2_,this._canCpsEquipmentList);
+               this.removeFrom(_loc2_,this._canTransEquipmengtList);
+               this.removeFrom(_loc2_,this._canLianhuaEquipList);
+               this.removeFrom(_loc2_,this._canEmbedEquipList);
+               this.removeFrom(_loc2_,this._canRongLiangEquipmengtList);
+               this.removeFrom(_loc2_,this._canExaltEqpmtList);
+               this.removeFrom(_loc2_,this._canWishBeadEqpmtList);
+               this.removeFrom(_loc2_,this._canLatentEnergyEqpmtList);
+               this.removeFrom(_loc2_,this._canGhostEquipList);
             }
             else
             {
-               this.removeFrom(_loc4_,this._strthAndANchList);
-               this.removeFrom(_loc4_,this._cpsAndANchList);
-               this.removeFrom(_loc4_,this._canRongLiangPropList);
-               this.removeFrom(_loc4_,this._canLianhuaPropList);
-               this.removeFrom(_loc4_,this._canEmbedPropList);
-               this.removeFrom(_loc4_,this._exaltRock);
-               this.removeFrom(_loc4_,this._wishBeadRock);
-			   this.removeFrom(_loc4_,this._potentialRock);
-			   this.removeFrom(_loc4_,this._canGhostPropList);
+               this.removeFrom(_loc2_,this._strthAndANchList);
+               this.removeFrom(_loc2_,this._cpsAndANchList);
+               this.removeFrom(_loc2_,this._canRongLiangPropList);
+               this.removeFrom(_loc2_,this._canLianhuaPropList);
+               this.removeFrom(_loc2_,this._canEmbedPropList);
+               this.removeFrom(_loc2_,this._exaltRock);
+               this.removeFrom(_loc2_,this._wishBeadRock);
+               this.removeFrom(_loc2_,this._potentialRock);
+               this.removeFrom(_loc2_,this._canGhostPropList);
             }
          }
       }
@@ -442,23 +443,22 @@ package store.data
          {
             this.removeFrom(param1,this._canWishBeadEqpmtList);
          }
-		 
-		 if(this.isProperTo_CanLatentEnergyEqpmtList(param1))
-		 {
-			 this.updateDic(this._canLatentEnergyEqpmtList,param1);
-		 }
-		 else
-		 {
-			 this.removeFrom(param1,this._canLatentEnergyEqpmtList);
-		 }
-		 if(this.isProperTo_CanGhostEquipList(param1))
-		 {
-			 this.updateDic(this._canGhostEquipList,param1);
-		 }
-		 else
-		 {
-			 this.removeFrom(param1,this._canGhostEquipList);
-		 }
+         if(this.isProperTo_CanLatentEnergyEqpmtList(param1))
+         {
+            this.updateDic(this._canLatentEnergyEqpmtList,param1);
+         }
+         else
+         {
+            this.removeFrom(param1,this._canLatentEnergyEqpmtList);
+         }
+         if(this.isProperTo_CanGhostEquipList(param1))
+         {
+            this.updateDic(this._canGhostEquipList,param1);
+         }
+         else
+         {
+            this.removeFrom(param1,this._canGhostEquipList);
+         }
       }
       
       private function __updateProp(param1:InventoryItemInfo) : void
@@ -487,14 +487,14 @@ package store.data
          {
             this.removeFrom(param1,this._wishBeadRock);
          }
-		 if(this.isProperTo_LatentEnergyList(param1))
-		 {
-			 this.updateDic(this._potentialRock,param1);
-		 }
-		 else
-		 {
-			 this.removeFrom(param1,this._potentialRock);
-		 }
+         if(this.isProperTo_LatentEnergyList(param1))
+         {
+            this.updateDic(this._potentialRock,param1);
+         }
+         else
+         {
+            this.removeFrom(param1,this._potentialRock);
+         }
          if(this.isProperTo_canRongLiangProperList(param1))
          {
             this.updateDic(this._canRongLiangPropList,param1);
@@ -527,14 +527,14 @@ package store.data
          {
             this.removeFrom(param1,this._canEmbedPropList);
          }
-		 if(this.isProperTo_CanGhostPropList(param1))
-		 {
-			 this.updateDic(this._canGhostPropList,param1);
-		 }
-		 else
-		 {
-			 this.removeFrom(param1,this._canGhostPropList);
-		 }
+         if(this.isProperTo_CanGhostPropList(param1))
+         {
+            this.updateDic(this._canGhostPropList,param1);
+         }
+         else
+         {
+            this.removeFrom(param1,this._canGhostPropList);
+         }
       }
       
       private function isProperTo_CanCpsEquipmentList(param1:InventoryItemInfo) : Boolean
@@ -648,17 +648,17 @@ package store.data
       
       private function isProperTo_CanEmbedEquipList(param1:InventoryItemInfo) : Boolean
       {
-         var _loc3_:String = null;
-         var _loc4_:Array = null;
+         var _loc2_:String = null;
+         var _loc3_:Array = null;
          if(param1.getRemainDate() <= 0 || param1.CategoryID == 27)
          {
             return false;
          }
-         var _loc2_:Array = param1.Hole.split("|");
-         for each(_loc3_ in _loc2_)
+         var _loc4_:Array = param1.Hole.split("|");
+         for each(_loc2_ in _loc4_)
          {
-            _loc4_ = _loc3_.split(",");
-            if(_loc4_[1] == "-1")
+            _loc3_ = _loc2_.split(",");
+            if(_loc3_[1] == "-1")
             {
                return false;
             }
@@ -683,15 +683,15 @@ package store.data
          }
          return false;
       }
-	  
-	  private function isProperTo_CanLatentEnergyEqpmtList(param1:InventoryItemInfo) : Boolean
-	  {
-		  if(param1.CategoryID == 2 ||param1.CategoryID == 3 || param1.CategoryID == 4 || param1.CategoryID == 6 || param1.CategoryID == 13 || param1.CategoryID == 15)//Tóc — Mặt — Mắt — Set Avatar — Cánh (3-4-6-13-15)
-		  {
-			  return true;
-		  }
-		  return false;
-	  }
+      
+      private function isProperTo_CanLatentEnergyEqpmtList(param1:InventoryItemInfo) : Boolean
+      {
+         if(param1.CategoryID == 2 || param1.CategoryID == 3 || param1.CategoryID == 4 || param1.CategoryID == 6 || param1.CategoryID == 13 || param1.CategoryID == 15)
+         {
+            return true;
+         }
+         return false;
+      }
       
       private function isProperTo_CanEmbedPropList(param1:InventoryItemInfo) : Boolean
       {
@@ -763,7 +763,7 @@ package store.data
          var _loc4_:int = 0;
          while(_loc4_ < _loc3_)
          {
-            if(param2[_loc4_] && param2[_loc4_].Place == param1.Place)
+            if(Boolean(param2[_loc4_]) && param2[_loc4_].Place == param1.Place)
             {
                param2[_loc4_] = null;
                param2.dispatchEvent(new StoreBagEvent(StoreBagEvent.REMOVE,_loc4_,param1));
@@ -850,55 +850,55 @@ package store.data
       
       private function fillByProperty1AndProperty3(param1:DictionaryData, param2:DictionaryData, param3:String, param4:String) : void
       {
-         var _loc6_:InventoryItemInfo = null;
-         var _loc5_:Array = [];
-         for each(_loc6_ in param1)
+         var _loc5_:InventoryItemInfo = null;
+         var _loc6_:Array = [];
+         for each(_loc5_ in param1)
          {
-            if(_loc6_.Property1 == param3 && _loc6_.Property3 == param4)
+            if(_loc5_.Property1 == param3 && _loc5_.Property3 == param4)
             {
-               _loc5_.push(_loc6_);
+               _loc6_.push(_loc5_);
             }
          }
-         this.bubbleSort(_loc5_);
-         for each(_loc6_ in _loc5_)
+         this.bubbleSort(_loc6_);
+         for each(_loc5_ in _loc6_)
          {
-            param2.add(param2.length,_loc6_);
+            param2.add(param2.length,_loc5_);
          }
       }
       
       private function fillByProperty1(param1:DictionaryData, param2:DictionaryData, param3:String) : void
       {
-         var _loc5_:InventoryItemInfo = null;
-         var _loc4_:Array = [];
-         for each(_loc5_ in param1)
+         var _loc4_:InventoryItemInfo = null;
+         var _loc5_:Array = [];
+         for each(_loc4_ in param1)
          {
-            if(_loc5_.Property1 == param3)
+            if(_loc4_.Property1 == param3)
             {
-               _loc4_.push(_loc5_);
+               _loc5_.push(_loc4_);
             }
          }
-         this.bubbleSort(_loc4_);
-         for each(_loc5_ in _loc4_)
+         this.bubbleSort(_loc5_);
+         for each(_loc4_ in _loc5_)
          {
-            param2.add(param2.length,_loc5_);
+            param2.add(param2.length,_loc4_);
          }
       }
       
       private function findByTemplateID(param1:DictionaryData, param2:DictionaryData, param3:int) : void
       {
-         var _loc5_:InventoryItemInfo = null;
-         var _loc4_:Array = [];
-         for each(_loc5_ in param1)
+         var _loc4_:InventoryItemInfo = null;
+         var _loc5_:Array = [];
+         for each(_loc4_ in param1)
          {
-            if(_loc5_.TemplateID == param3)
+            if(_loc4_.TemplateID == param3)
             {
-               _loc4_.push(_loc5_);
+               _loc5_.push(_loc4_);
             }
          }
-         this.bubbleSort(_loc4_);
-         for each(_loc5_ in _loc4_)
+         this.bubbleSort(_loc5_);
+         for each(_loc4_ in _loc5_)
          {
-            param2.add(param2.length,_loc5_);
+            param2.add(param2.length,_loc4_);
          }
       }
       
@@ -931,31 +931,31 @@ package store.data
       
       private function bubbleSort(param1:Array) : void
       {
-         var _loc4_:Boolean = false;
-         var _loc5_:int = 0;
-         var _loc6_:InventoryItemInfo = null;
-         var _loc2_:int = param1.length;
+         var _loc2_:Boolean = false;
          var _loc3_:int = 0;
-         while(_loc3_ < _loc2_)
+         var _loc4_:InventoryItemInfo = null;
+         var _loc5_:int = int(param1.length);
+         var _loc6_:int = 0;
+         while(_loc6_ < _loc5_)
          {
-            _loc4_ = true;
-            _loc5_ = 0;
-            while(_loc5_ < _loc2_ - 1)
+            _loc2_ = true;
+            _loc3_ = 0;
+            while(_loc3_ < _loc5_ - 1)
             {
-               if(param1[_loc5_].Quality < param1[_loc5_ + 1].Quality)
+               if(param1[_loc3_].Quality < param1[_loc3_ + 1].Quality)
                {
-                  _loc6_ = param1[_loc5_];
-                  param1[_loc5_] = param1[_loc5_ + 1];
-                  param1[_loc5_ + 1] = _loc6_;
-                  _loc4_ = false;
+                  _loc4_ = param1[_loc3_];
+                  param1[_loc3_] = param1[_loc3_ + 1];
+                  param1[_loc3_ + 1] = _loc4_;
+                  _loc2_ = false;
                }
-               _loc5_++;
+               _loc3_++;
             }
-            if(_loc4_)
+            if(_loc2_)
             {
                return;
             }
-            _loc3_++;
+            _loc6_++;
          }
       }
       
@@ -998,11 +998,11 @@ package store.data
       {
          return this._wishBeadRock;
       }
-	  
-	  public function get PotentialRock() : DictionaryData
-	  {
-		  return this._potentialRock;
-	  }
+      
+      public function get PotentialRock() : DictionaryData
+      {
+         return this._potentialRock;
+      }
       
       public function get canStrthEqpmtList() : DictionaryData
       {
@@ -1028,11 +1028,11 @@ package store.data
       {
          return this._canWishBeadEqpmtList;
       }
-	  
-	  public function get canLatentEnergyEqpmtList() : DictionaryData
-	  {
-		  return this._canLatentEnergyEqpmtList;
-	  }
+      
+      public function get canLatentEnergyEqpmtList() : DictionaryData
+      {
+         return this._canLatentEnergyEqpmtList;
+      }
       
       public function get cpsAndStrthAndformula() : DictionaryData
       {
@@ -1063,26 +1063,26 @@ package store.data
       {
          return this._canEmbedPropList;
       }
-	  
-	  private function isProperTo_CanGhostPropList(param1:InventoryItemInfo) : Boolean
-	  {
-		  if(param1.CategoryID == 11 && (param1.Property1 == "117" || param1.Property1 == "118"))
-		  {
-			  return true;
-		  }
-		  return false;
-	  }
-	  
-	  private function isProperTo_CanGhostEquipList(param1:InventoryItemInfo) : Boolean
-	  {
-		  var _loc2_:Array = [1,5,7];
-		  if(param1.Place > 30 || _loc2_.lastIndexOf(param1.CategoryID) == -1)
-		  {
-			  return false;
-		  }
-		  var _loc3_:InventoryItemInfo = PlayerManager.Instance.Self.Bag.getItemAt(param1.Place);
-		  return _loc3_ != null;
-	  }
+      
+      private function isProperTo_CanGhostPropList(param1:InventoryItemInfo) : Boolean
+      {
+         if(param1.CategoryID == 11 && (param1.Property1 == "117" || param1.Property1 == "118"))
+         {
+            return true;
+         }
+         return false;
+      }
+      
+      private function isProperTo_CanGhostEquipList(param1:InventoryItemInfo) : Boolean
+      {
+         var _loc2_:Array = [1,5,7];
+         if(param1.Place > 30 || _loc2_.lastIndexOf(param1.CategoryID) == -1)
+         {
+            return false;
+         }
+         var _loc3_:InventoryItemInfo = PlayerManager.Instance.Self.Bag.getItemAt(param1.Place);
+         return _loc3_ != null;
+      }
       
       public function set NeedAutoLink(param1:int) : void
       {
@@ -1101,27 +1101,27 @@ package store.data
          for(_loc1_ in this._canEmbedEquipList)
          {
             _loc2_ = this._canEmbedEquipList[int(_loc1_)] as InventoryItemInfo;
-            if(_loc2_ && _loc2_.Hole1 != -1 && _loc2_.Hole1 != 0)
+            if(Boolean(_loc2_) && Boolean(_loc2_.Hole1 != -1) && _loc2_.Hole1 != 0)
             {
                return false;
             }
-            if(_loc2_ && _loc2_.Hole2 != -1 && _loc2_.Hole2 != 0)
+            if(Boolean(_loc2_) && Boolean(_loc2_.Hole2 != -1) && _loc2_.Hole2 != 0)
             {
                return false;
             }
-            if(_loc2_ && _loc2_.Hole3 != -1 && _loc2_.Hole3 != 0)
+            if(Boolean(_loc2_) && Boolean(_loc2_.Hole3 != -1) && _loc2_.Hole3 != 0)
             {
                return false;
             }
-            if(_loc2_ && _loc2_.Hole4 != -1 && _loc2_.Hole4 != 0)
+            if(Boolean(_loc2_) && Boolean(_loc2_.Hole4 != -1) && _loc2_.Hole4 != 0)
             {
                return false;
             }
-            if(_loc2_ && _loc2_.Hole5 != -1 && _loc2_.Hole5 != 0)
+            if(Boolean(_loc2_) && Boolean(_loc2_.Hole5 != -1) && _loc2_.Hole5 != 0)
             {
                return false;
             }
-            if(_loc2_ && _loc2_.Hole6 != -1 && _loc2_.Hole6 != 0)
+            if(Boolean(_loc2_) && Boolean(_loc2_.Hole6 != -1) && _loc2_.Hole6 != 0)
             {
                return false;
             }
@@ -1144,15 +1144,16 @@ package store.data
          this._propBag = null;
          this._equipmentBag = null;
       }
-	  
-	  public function get canGhostEquipList() : DictionaryData
-	  {
-		  return this._canGhostEquipList;
-	  }
-	  
-	  public function get canGhostPropList() : DictionaryData
-	  {
-		  return this._canGhostPropList;
-	  }
+      
+      public function get canGhostEquipList() : DictionaryData
+      {
+         return this._canGhostEquipList;
+      }
+      
+      public function get canGhostPropList() : DictionaryData
+      {
+         return this._canGhostPropList;
+      }
    }
 }
+

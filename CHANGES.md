@@ -78,6 +78,10 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Game client (browser / Ruffle)
 
+- **A character with star-upgrade stones could not reach the lobby:** the forge's list of those stones (Bùa Tăng
+  Sao, Đá Tăng Sao Lv1-3: CategoryID 11, Property1 117/118, which battle drops give) was made after the items
+  were sorted into it, so entering the lobby stopped with Error #1009 in `StoreModel.pickValidItemsOutOf`. It is
+  now made first.
 - **Two "Chọn phó bản" titles in a dungeon room:** before a dungeon is chosen, the room shows
   `image/map/10000/show1.jpg`, which in today's art already has a "Chọn phó bản" title, and the client drew its
   own "CHỌN PHÓ BẢN" button over it. The button now shows on mouse over only, as it already did over a chosen
