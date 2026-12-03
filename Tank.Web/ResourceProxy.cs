@@ -29,6 +29,9 @@ namespace Tank.Web
 
         private static readonly TimeSpan MissTtl = TimeSpan.FromMinutes(10);
 
+        /// <summary>SWF files up to this size are read whole to remove an extra header (SwfHeader); bigger ones stream as is.</summary>
+        private const long MaxBufferedSwf = 32L * 1024 * 1024;
+
         private readonly Uri upstream;
 
         private readonly string cacheRoot;
@@ -124,8 +127,39 @@ namespace Tank.Web
                         context.Response.Headers[name] = string.Join(",", values);
                     }
                 }
+                bool isSwf = relative.EndsWith(".swf", StringComparison.OrdinalIgnoreCase);
                 if (!isGet)
                 {
+                    if (isSwf)
+                    {
+                        context.Response.Headers.ContentLength = null; // may drop an extra header (SwfHeader)
+                    }
+                    return true;
+                }
+
+                // A SWF is read whole (they are small), so an extra header the upstream puts before it can be removed
+                // before it reaches the client and the cache (SwfHeader).
+                long? swfLength = response.Content.Headers.ContentLength;
+                if (isSwf && response.StatusCode == System.Net.HttpStatusCode.OK && (swfLength ?? 0) <= MaxBufferedSwf)
+                {
+                    byte[] data = await response.Content.ReadAsByteArrayAsync(context.RequestAborted);
+                    int offset = SwfHeader.Find(data, data.Length);
+                    if (offset > 0)
+                    {
+                        log.InfoFormat("Removed a {0}-byte header before the SWF in {1}", offset, relative);
+                    }
+                    int length = data.Length - offset;
+                    context.Response.Headers.ContentLength = length;
+                    await context.Response.Body.WriteAsync(data.AsMemory(offset, length), context.RequestAborted);
+                    if (cacheFile != null && (swfLength == null || data.Length == swfLength))
+                    {
+                        Directory.CreateDirectory(Path.GetDirectoryName(cacheFile));
+                        tempFile = cacheFile + "." + Guid.NewGuid().ToString("N") + ".part";
+                        await File.WriteAllBytesAsync(tempFile, data.AsMemory(offset, length).ToArray());
+                        File.Move(tempFile, cacheFile, overwrite: true);
+                        tempFile = null;
+                        log.InfoFormat("Cached {0} ({1} bytes)", relative, length);
+                    }
                     return true;
                 }
 

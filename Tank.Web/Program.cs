@@ -102,6 +102,12 @@ namespace Tank.Web
             if (!string.IsNullOrEmpty(settings.ResourceUpstream))
             {
                 ResourceProxy resourceProxy = new ResourceProxy(settings.ResourceUpstream, settings.ResourceCacheRoot);
+                // SWF files cached before Tank.Web removed the upstream's extra header (SwfHeader) are fixed once here.
+                int fixedSwf = SwfHeader.FixFolder(settings.ResourceCacheRoot);
+                if (fixedSwf > 0)
+                {
+                    log.InfoFormat("Removed the extra header of {0} cached SWF file(s)", fixedSwf);
+                }
                 app.Use(async (context, next) =>
                 {
                     if (context.GetEndpoint() != null || !await resourceProxy.TryHandle(context))

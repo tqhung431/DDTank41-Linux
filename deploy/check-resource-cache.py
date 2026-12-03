@@ -10,10 +10,14 @@ Checks by extension:
   .png  PNG signature and an IEND chunk at the end      .jpg/.jpeg  JPEG start and end markers
   .gif  GIF8 header                                        .xml  starts with "<" (after a BOM/blank)
   .flv  FLV header                                         any   not empty, not an HTML page
+Images are accepted in any of the three formats whatever their extension (the upstream has JPEGs named .png, which
+the client reads fine). A SWF behind a few extra bytes (today's upstream art, e.g. 00 03 5E 5F 5E then "CWS") is
+reported as fixable: --fix removes those bytes in place (Tank.Web also does it while downloading, and on start).
 
 Usage (the folder: deploy/docker/data/resource-cache with Docker, resource-cache/ without):
   python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache            # report only
   python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache --move BAD   # move damaged files to BAD/
+  python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache --fix        # remove extra SWF headers
 Moving (not deleting) keeps them for a look; the game downloads the files again when they are asked for.
 Under Docker the cache belongs to the game server's user: run --move with sudo.
 """
@@ -23,6 +27,25 @@ import shutil
 import struct
 import sys
 import zlib
+
+
+def swf_offset(path):
+    """Length of an extra header before the SWF (0 if none): same rules as Tank.Web's SwfHeader.Find."""
+    size = os.path.getsize(path)
+    with open(path, "rb") as f:
+        d = f.read(80)
+    if len(d) < 8 or d[:3] in (b"FWS", b"CWS", b"ZWS"):
+        return 0
+    for i in range(1, min(64, len(d) - 9) + 1):
+        if d[i:i + 3] not in (b"FWS", b"CWS", b"ZWS") or not 0 < d[i + 3] <= 60:
+            continue
+        if d[i:i + 1] == b"C" and d[i + 8] == 0x78:
+            return i
+        if d[i:i + 1] == b"Z":
+            return i
+        if d[i:i + 1] == b"F" and struct.unpack("<I", d[i + 4:i + 8])[0] == size - i:
+            return i
+    return 0
 
 
 def problem(path):
@@ -48,6 +71,8 @@ def problem(path):
         ext = ".swf"
     if ext == ".swf":
         sig = head[:3]
+        if sig not in (b"FWS", b"CWS", b"ZWS") and swf_offset(path) > 0:
+            return f"fixable: SWF behind a {swf_offset(path)}-byte header"
         if sig not in (b"FWS", b"CWS", b"ZWS") or len(head) < 8:
             return "not a SWF"
         length = struct.unpack("<I", head[4:8])[0]
@@ -72,6 +97,13 @@ def problem(path):
                 if total != length:
                     return f"wrong length ({total} of {length} bytes)"
         return None
+    if ext in (".png", ".jpg", ".jpeg", ".gif"):
+        if head.startswith(b"\xff\xd8\xff"):
+            ext = ".jpg"
+        elif head.startswith(b"GIF8"):
+            ext = ".gif"
+        elif head.startswith(b"\x89PNG"):
+            ext = ".png"
     if ext == ".png":
         if not head.startswith(b"\x89PNG\r\n\x1a\n"):
             return "not a PNG"
@@ -97,6 +129,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("folder", help="the art cache or resource folder")
     ap.add_argument("--move", metavar="DIR", help="move damaged files here (same sub-folders)")
+    ap.add_argument("--fix", action="store_true", help="remove the extra header before fixable SWF files, in place")
     args = ap.parse_args()
     root = os.path.abspath(args.folder)
     if not os.path.isdir(root):
@@ -122,6 +155,19 @@ def main():
         print(f"  {rel}: {why}")
     if len(bad) > 50:
         print(f"  ... and {len(bad) - 50} more")
+    fixable = [rel for rel, why in bad if why.startswith("fixable")]
+    if fixable and args.fix:
+        for rel in fixable:
+            path = os.path.join(root, rel)
+            offset = swf_offset(path)
+            with open(path, "rb") as f:
+                data = f.read()[offset:]
+            with open(path + ".part", "wb") as f:
+                f.write(data)
+            os.replace(path + ".part", path)
+            why = problem(path)
+            print(f"  fixed {rel}" + (f" (still: {why})" if why else ""))
+        bad = [(rel, why) for rel, why in bad if not why.startswith("fixable")]
     if bad and args.move:
         dest = os.path.abspath(args.move)
         for rel, _ in bad:
@@ -130,7 +176,10 @@ def main():
             shutil.move(os.path.join(root, rel), target)
         print(f"moved {len(bad)} files to {dest}; the game downloads them again when they are needed")
     elif bad:
-        print("run again with --move DIR to move them out of the cache")
+        if any(why.startswith("fixable") for _, why in bad):
+            print("run again with --fix to repair the fixable ones")
+        if any(not why.startswith("fixable") for _, why in bad):
+            print("run again with --move DIR to move the damaged ones out of the cache")
 
 
 if __name__ == "__main__":

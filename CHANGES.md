@@ -141,6 +141,11 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Database and hosting
 
+- **Ải Viễn Chinh stuck at 98%, some characters' lobby not loading:** some SWF files the art upstream serves today
+  start with a few extra bytes before the SWF (e.g. `image/game/living/living135.swf`: `00 03 5E 5F 5E`, then
+  `CWS`). Today's client skips them; this 4.1 client cannot ("Error decompressing SWF: corrupt deflate stream"),
+  so a mission with that monster never finished loading. Tank.Web removes those bytes when it downloads a SWF, and
+  from files already in the cache when it starts. `deploy/check-resource-cache.py --fix` does the same by hand.
 - **Match loading stuck at 98% after downloading the art:** the art cache can hold the same folder in two
   spellings (`image/bomb/blastOut/` from the game's requests, `image/bomb/blastout/` from
   `prefetch-resources.py`), each with different files. The server looked in the first matching folder only, so

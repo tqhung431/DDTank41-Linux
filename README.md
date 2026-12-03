@@ -204,6 +204,9 @@ python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache
 sudo python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache --move deploy/docker/data/resource-bad
 ```
 
+A SWF reported as "fixable" (a few extra bytes before it, in today's upstream art) is repaired in place with `--fix`;
+Tank.Web also repairs them when it downloads them and when it starts.
+
 **The game feels a bit slow.** The Flash client runs in Ruffle, an emulator, so it needs a reasonably fast PC and a
 browser with hardware acceleration on (Chrome or Edge work best). Also keep the server close to the players: every
 shot goes to the server and back, plus a detour through Cloudflare with the quick tunnel.
