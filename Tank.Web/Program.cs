@@ -88,6 +88,17 @@ namespace Tank.Web
             contentTypes.Mappings[".map"] = "application/octet-stream";
             // The client (1.png, 2.png...) is rebuilt by deploy/patch-client.sh: make browsers revalidate it on every
             // load (a cheap 304 when unchanged), or they keep running an old build from their cache.
+            // Some client screens build art addresses before PathManager.SITE_MAIN is set (room map pictures:
+            // image/map/10000/samll_map.png...), so they ask for /image/... at the site root, where nothing is served.
+            // The site root has no image/ folder: these are the art files under /resource/.
+            app.Use(async (context, next) =>
+            {
+                if (context.Request.Path.StartsWithSegments("/image", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Request.Path = "/resource" + context.Request.Path;
+                }
+                await next();
+            });
             ServeStatic(app, "/flash", settings.FlashRoot, contentTypes, revalidate: true);
             ServeStatic(app, "/resource", settings.ResourceRoot, contentTypes, serveUnknownFileTypes: true);
             if (!string.IsNullOrEmpty(settings.ResourceUpstream) && !string.IsNullOrEmpty(settings.ResourceCacheRoot))

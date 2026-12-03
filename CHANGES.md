@@ -123,6 +123,8 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Game server
 
+- **Missing map pictures in rooms:** some room screens ask for art at the site root (`/image/map/10000/samll_map.png`)
+  instead of `/resource/image/...`, and got a 404. Tank.Web now serves `/image/...` as the art under `/resource/`.
 - **Two requests that always failed (404) at start:** `Request/VoteSubmit.ashx` (is there a survey?) had no handler,
   and the weekly newspaper's `flash/weekly/weeklyinfo.xml` was never shipped. VoteSubmit now answers "no survey",
   and the newspaper is switched off in `config.xml` (`<WEEKLY enable="false"/>`; it had no pages anyway).
