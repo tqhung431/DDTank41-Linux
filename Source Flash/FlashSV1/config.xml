@@ -78,7 +78,7 @@
 <FRAME_TIME_OVER_TAG value="67"/>
 <!--  游戏边框背景开关  -->
 <MODULE>
-    <WEEKLY enable="true"/>
+    <WEEKLY enable="false"/>
     <CIVIL enable="true"/>
     <CHURCH enable="true"/>
 </MODULE>

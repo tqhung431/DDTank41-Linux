@@ -164,6 +164,9 @@ namespace Tank.Web
             MapHandler(app, "/Request/CreateLogin.aspx", typeof(CreateLoginPage));
             MapHandler(app, "/LoginGame.aspx", typeof(LoginGamePage));
             MapHandler(app, "/playgame.aspx", typeof(PlayGamePage));
+            // The client asks at start whether there is a survey (StartupResourceLoader.creatVoteSubmit): only the
+            // answer "vote.xml" opens one. There never was a handler, so it got a 404 and asked again: "0" = no survey.
+            app.Map("/Request/VoteSubmit.ashx", () => Results.Text("0", "text/plain"));
             log.InfoFormat("Mapped {0} legacy handlers", count + 3);
 
             app.MapGet("/", context =>

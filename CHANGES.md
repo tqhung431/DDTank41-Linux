@@ -119,6 +119,9 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Game server
 
+- **Two requests that always failed (404) at start:** `Request/VoteSubmit.ashx` (is there a survey?) had no handler,
+  and the weekly newspaper's `flash/weekly/weeklyinfo.xml` was never shipped. VoteSubmit now answers "no survey",
+  and the newspaper is switched off in `config.xml` (`<WEEKLY enable="false"/>`; it had no pages anyway).
 - **Bot stuck at 0% loading** now and then: the game server handled the fight server's packets on several
   threads, so the "start loading" packet could arrive at the bot before the bot knew its own game. The bot's
   reply was dropped. Packets are now handled in order.
