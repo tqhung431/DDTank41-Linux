@@ -193,6 +193,17 @@ well (it is in Vietnam; a server abroad, e.g. in a cloud region far away, can be
 everything ahead of time (above), or copy a filled cache from a machine that can reach it. A match that has loaded
 once on a map is faster the next time, because its files are then cached.
 
+**Screens do not load (the lobby, Ải Viễn Chinh…) but the log shows no failed file.** A damaged file in the art
+cache (empty, cut short, or an error page saved under an art name) is served like a good one. Find them, then move
+them out of the cache; the game downloads them again when they are needed:
+
+```bash
+python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache
+```
+```bash
+sudo python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache --move deploy/docker/data/resource-bad
+```
+
 **The game feels a bit slow.** The Flash client runs in Ruffle, an emulator, so it needs a reasonably fast PC and a
 browser with hardware acceleration on (Chrome or Edge work best). Also keep the server close to the players: every
 shot goes to the server and back, plus a detour through Cloudflare with the quick tunnel.
