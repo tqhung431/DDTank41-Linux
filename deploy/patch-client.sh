@@ -6,8 +6,11 @@
 # (https://github.com/jindrapetrik/jpexs-decompiler) and replaces the same class in the SWF.
 #
 # Patched classes:
-#   phy.maps.Tile  crater brink masked with copyPixels instead of a BlendMode.ALPHA draw, which
-#                  Ruffle renders wrong (filled discs over every crater and broken walking).
+#   phy.maps.Tile  craters are dug with copyPixels only. BitmapData.draw (the ERASE of the hole, the brink)
+#                  runs on the GPU in Ruffle and the next read of the ground (brink mask, physics) waited for
+#                  a copy back: the game froze ~150 ms per crater, several per shot. Also the crater brink is
+#                  masked with copyPixels instead of a BlendMode.ALPHA draw, which Ruffle renders wrong
+#                  (filled discs over every crater and broken walking).
 #   ddt.data.analyze.{ItemTemplete,ShopItem,ShopItemDisCount,ShopItemSort,InventoryItem}Analyzer
 #                  parse for up to 25 ms per tick instead of 40 items per 30 ms tick (the item
 #                  templates alone took a fixed ~5.6 s of the loading screen).

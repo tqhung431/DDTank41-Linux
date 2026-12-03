@@ -78,6 +78,12 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Game client (browser / Ruffle)
 
+- **Freeze after every shot:** each crater a bomb dug stopped the game for about 150 ms (several per shot
+  with 3-shot weapons). The hole was cut with `BitmapData.draw`, which Ruffle runs on the graphics card, and
+  the next read of the ground (the crater rim, then the physics on every frame) waited for the whole map to
+  be copied back. Craters are now dug with CPU copies only: about 1 ms each, with the same result.
+- **Blurry text in fullscreen:** the game's text is drawn with the Liberation fonts (sharp at any size, with
+  the Vietnamese letters) instead of being drawn into small bitmaps and stretched.
 - **Music:** every room and map played the same track. Ruffle kept playing the previous track when the
   music stream was reused, so each track now gets its own stream.
 - **Music volume:** the in-game music setting does nothing under Ruffle. The game page has its own
