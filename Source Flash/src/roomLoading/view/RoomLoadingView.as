@@ -19,7 +19,6 @@ package roomLoading.view
    import ddt.manager.PathManager;
    import ddt.manager.PetSkillManager;
    import ddt.manager.PlayerManager;
-   import ddt.manager.SocketManager;
    import ddt.manager.StateManager;
    import ddt.manager.TimeManager;
    import ddt.states.StateType;
@@ -28,6 +27,12 @@ package roomLoading.view
    import flash.display.Sprite;
    import flash.events.Event;
    import flash.events.TimerEvent;
+   import flash.events.IOErrorEvent;
+   import flash.events.SecurityErrorEvent;
+   import flash.net.URLLoader;
+   import flash.net.URLRequest;
+   import flash.net.URLRequestMethod;
+   import flash.net.URLVariables;
    import flash.geom.Point;
    import flash.utils.Timer;
    import game.model.GameInfo;
@@ -49,7 +54,6 @@ package roomLoading.view
    
    public class RoomLoadingView extends Sprite implements Disposeable
    {
-       
       
       private var _bg:Bitmap;
       
@@ -81,7 +85,7 @@ package roomLoading.view
       
       protected var _amountOfFinishedPlayer:int = 0;
       
-      protected var _hasLoadedFinished:DictionaryData;
+      protected var _hasLoadedFinished:DictionaryData = new DictionaryData();
       
       protected var blueCharacterIndex:int = 1;
       
@@ -89,9 +93,10 @@ package roomLoading.view
       
       private var _unloadedmsg:String = "";
       
+      private var _reported:Boolean = false;
+      
       public function RoomLoadingView(param1:GameInfo)
       {
-         this._hasLoadedFinished = new DictionaryData();
          super();
          this._gameInfo = param1;
          this.init();
@@ -124,7 +129,7 @@ package roomLoading.view
          addChild(this._battleField);
          addChild(this._tipsItem);
          this.initLoadingItems();
-         if(this._dungeonMapItem)
+         if(Boolean(this._dungeonMapItem))
          {
             addChild(this._dungeonMapItem);
          }
@@ -138,58 +143,59 @@ package roomLoading.view
       
       private function initLoadingItems() : void
       {
-         var _loc4_:int = 0;
-         var _loc5_:int = 0;
-         var _loc7_:int = 0;
-         var _loc8_:RoomPlayer = null;
-         var _loc9_:RoomPlayer = null;
-         var _loc10_:int = 0;
-         var _loc12_:GameNeedPetSkillInfo = null;
-         var _loc13_:RoomPlayer = null;
-         var _loc14_:RoomLoadingCharacterItem = null;
-         var _loc15_:Point = null;
-         var _loc16_:Player = null;
-         var _loc17_:PetInfo = null;
-         var _loc18_:int = 0;
-         var _loc19_:PetSkillTemplateInfo = null;
-         var _loc20_:BallInfo = null;
-         var _loc1_:int = this._gameInfo.roomPlayers.length;
+         var _loc11_:Player = null;
+         var _loc1_:int = 0;
          var _loc2_:int = 0;
          var _loc3_:int = 0;
-         var _loc6_:Array = this._gameInfo.roomPlayers;
-         LoadBombManager.Instance.loadFullRoomPlayersBomb(_loc6_);
+         var _loc4_:RoomPlayer = null;
+         var _loc5_:RoomPlayer = null;
+         var _loc6_:int = 0;
+         var _loc7_:GameNeedPetSkillInfo = null;
+         var _loc8_:RoomPlayer = null;
+         var _loc9_:RoomLoadingCharacterItem = null;
+         var _loc10_:Point = null;
+         _loc11_ = null;
+         var _loc12_:PetInfo = null;
+         var _loc13_:int = 0;
+         var _loc14_:PetSkillTemplateInfo = null;
+         var _loc15_:BallInfo = null;
+         var _loc16_:int = int(this._gameInfo.roomPlayers.length);
+         var _loc17_:int = 0;
+         var _loc18_:int = 0;
+         var _loc19_:Array = this._gameInfo.roomPlayers;
+         LoadBombManager.Instance.loadFullRoomPlayersBomb(_loc19_);
          LoadBombManager.Instance.loadSpecialBomb();
-         for each(_loc8_ in _loc6_)
+         for each(_loc4_ in _loc19_)
          {
-            if(PlayerManager.Instance.Self.ID == _loc8_.playerInfo.ID)
+            if(PlayerManager.Instance.Self.ID == _loc4_.playerInfo.ID)
             {
-               _loc7_ = _loc8_.team;
+               _loc3_ = _loc4_.team;
             }
          }
-         for each(_loc9_ in _loc6_)
+         for each(_loc5_ in _loc19_)
          {
-            if(!_loc9_.isViewer)
+            if(!_loc5_.isViewer)
             {
-               if(_loc9_.team == RoomPlayer.BLUE_TEAM)
+               if(_loc5_.team == RoomPlayer.BLUE_TEAM)
                {
-                  _loc4_++;
+                  _loc1_++;
                }
                else
                {
-                  _loc5_++;
+                  _loc2_++;
                }
-               if(!(RoomManager.Instance.current.type == RoomInfo.FREE_MODE && _loc9_.team != _loc7_))
+               if(!(RoomManager.Instance.current.type == RoomInfo.FREE_MODE && _loc5_.team != _loc3_))
                {
-                  IMController.Instance.saveRecentContactsID(_loc9_.playerInfo.ID);
+                  IMController.Instance.saveRecentContactsID(_loc5_.playerInfo.ID);
                }
             }
          }
-         _loc10_ = 0;
-         while(_loc10_ < _loc1_)
+         _loc6_ = 0;
+         while(_loc6_ < _loc16_)
          {
-            _loc13_ = this._gameInfo.roomPlayers[_loc10_];
-            _loc13_.addEventListener(RoomPlayerEvent.PROGRESS_CHANGE,this.__onLoadingFinished);
-            if(_loc13_.isViewer)
+            _loc8_ = this._gameInfo.roomPlayers[_loc6_];
+            _loc8_.addEventListener(RoomPlayerEvent.PROGRESS_CHANGE,this.__onLoadingFinished);
+            if(_loc8_.isViewer)
             {
                if(contains(this._tipsItem))
                {
@@ -199,94 +205,94 @@ package roomLoading.view
             }
             else
             {
-               _loc14_ = new RoomLoadingCharacterItem(_loc13_);
-               if(_loc13_.team == RoomPlayer.BLUE_TEAM)
+               _loc9_ = new RoomLoadingCharacterItem(_loc8_);
+               if(_loc8_.team == RoomPlayer.BLUE_TEAM)
                {
-                  PositionUtils.setPos(_loc14_,"asset.roomLoading.CharacterItemBluePos_" + _loc4_.toString() + "_" + (_loc2_ + 1).toString());
-                  _loc15_ = ComponentFactory.Instance.creatCustomObject("asset.roomLoading.CharacterItemBlueFromPos_" + (_loc2_ + 1).toString());
-                  TweenMax.from(_loc14_,0.5,{
-                     "x":_loc15_.x,
-                     "y":_loc15_.y,
+                  PositionUtils.setPos(_loc9_,"asset.roomLoading.CharacterItemBluePos_" + _loc1_.toString() + "_" + (_loc17_ + 1).toString());
+                  _loc10_ = ComponentFactory.Instance.creatCustomObject("asset.roomLoading.CharacterItemBlueFromPos_" + (_loc17_ + 1).toString());
+                  TweenMax.from(_loc9_,0.5,{
+                     "x":_loc10_.x,
+                     "y":_loc10_.y,
                      "ease":Quint.easeIn,
-                     "delay":1 + _loc2_ * 0.2
+                     "delay":1 + _loc17_ * 0.2
                   });
-                  _loc2_++;
+                  _loc17_++;
                }
                else
                {
-                  PositionUtils.setPos(_loc14_,"asset.roomLoading.CharacterItemRedPos_" + _loc5_.toString() + "_" + (_loc3_ + 1).toString());
-                  _loc15_ = ComponentFactory.Instance.creatCustomObject("asset.roomLoading.CharacterItemRedFromPos_" + (_loc3_ + 1).toString());
-                  TweenMax.from(_loc14_,0.5,{
-                     "x":_loc15_.x,
-                     "y":_loc15_.y,
+                  PositionUtils.setPos(_loc9_,"asset.roomLoading.CharacterItemRedPos_" + _loc2_.toString() + "_" + (_loc18_ + 1).toString());
+                  _loc10_ = ComponentFactory.Instance.creatCustomObject("asset.roomLoading.CharacterItemRedFromPos_" + (_loc18_ + 1).toString());
+                  TweenMax.from(_loc9_,0.5,{
+                     "x":_loc10_.x,
+                     "y":_loc10_.y,
                      "ease":Quint.easeIn,
-                     "delay":1 + _loc3_ * 0.2
+                     "delay":1 + _loc18_ * 0.2
                   });
-                  _loc3_++;
+                  _loc18_++;
                }
-               this._characterItems.push(_loc14_);
-               addChild(_loc14_);
-               _loc16_ = this._gameInfo.findLivingByPlayerID(_loc13_.playerInfo.ID,_loc13_.playerInfo.ZoneID);
-               _loc16_.movie = _loc13_.movie;
-               _loc16_.character = _loc13_.character;
-               _loc16_.character.showGun = true;
-               if(_loc14_.x < 500)
+               this._characterItems.push(_loc9_);
+               addChild(_loc9_);
+               _loc11_ = this._gameInfo.findLivingByPlayerID(_loc8_.playerInfo.ID,_loc8_.playerInfo.ZoneID);
+               _loc11_.movie = _loc8_.movie;
+               _loc11_.character = _loc8_.character;
+               _loc11_.character.showGun = true;
+               if(_loc9_.x < 500)
                {
-                  _loc16_.character.x = -118;
-                  _loc16_.character.show(false,-1);
-                  _loc14_.index = this.blueCharacterIndex;
+                  _loc11_.character.x = -118;
+                  _loc11_.character.show(false,-1);
+                  _loc9_.index = this.blueCharacterIndex;
                   ++this.blueCharacterIndex;
                }
                else
                {
-                  _loc16_.character.x = 37;
-                  _loc16_.character.show(false,1);
-                  _loc14_.index = this.redCharacterIndex;
+                  _loc11_.character.x = 37;
+                  _loc11_.character.show(false,1);
+                  _loc9_.index = this.redCharacterIndex;
                   ++this.redCharacterIndex;
                }
-               _loc16_.character.y = 32;
-               _loc16_.movie.show(true,-1);
-               _loc17_ = _loc16_.playerInfo.currentPet;
-               if(_loc17_)
+               _loc11_.character.y = 32;
+               _loc11_.movie.show(true,-1);
+               _loc12_ = _loc11_.playerInfo.currentPet;
+               if(Boolean(_loc12_))
                {
-                  LoaderManager.Instance.creatAndStartLoad(PathManager.solvePetGameAssetUrl(_loc17_.GameAssetUrl),BaseLoader.MODULE_LOADER);
-                  for each(_loc18_ in _loc17_.equipdSkills)
+                  LoaderManager.Instance.creatAndStartLoad(PathManager.solvePetGameAssetUrl(_loc12_.GameAssetUrl),BaseLoader.MODULE_LOADER);
+                  for each(_loc13_ in _loc12_.equipdSkills)
                   {
-                     if(_loc18_ > 0)
+                     if(_loc13_ > 0)
                      {
-                        _loc19_ = PetSkillManager.getSkillByID(_loc18_);
-                        if(_loc19_.EffectPic)
+                        _loc14_ = PetSkillManager.getSkillByID(_loc13_);
+                        if(Boolean(_loc14_.EffectPic))
                         {
-                           LoaderManager.Instance.creatAndStartLoad(PathManager.solvePetSkillEffect(_loc19_.EffectPic),BaseLoader.MODULE_LOADER);
+                           LoaderManager.Instance.creatAndStartLoad(PathManager.solvePetSkillEffect(_loc14_.EffectPic),BaseLoader.MODULE_LOADER);
                         }
-                        if(_loc19_.NewBallID != -1)
+                        if(_loc14_.NewBallID != -1)
                         {
-                           _loc20_ = BallManager.findBall(_loc19_.NewBallID);
-                           _loc20_.loadBombAsset();
-                           _loc20_.loadCraterBitmap();
+                           _loc15_ = BallManager.findBall(_loc14_.NewBallID);
+                           _loc15_.loadBombAsset();
+                           _loc15_.loadCraterBitmap();
                         }
                      }
                   }
                }
             }
-            _loc10_++;
+            _loc6_++;
          }
-         var _loc11_:int = 0;
-         while(_loc11_ < this._gameInfo.neededMovies.length)
+         var _loc20_:int = 0;
+         while(_loc20_ < this._gameInfo.neededMovies.length)
          {
-            if(this._gameInfo.neededMovies[_loc11_].type == 2)
+            if(this._gameInfo.neededMovies[_loc20_].type == 2)
             {
-               this._gameInfo.neededMovies[_loc11_].startLoad();
+               this._gameInfo.neededMovies[_loc20_].startLoad();
             }
-            else if(this._gameInfo.neededMovies[_loc11_].type == 1)
+            else if(this._gameInfo.neededMovies[_loc20_].type == 1)
             {
-               this._gameInfo.neededMovies[_loc11_].startLoad();
+               this._gameInfo.neededMovies[_loc20_].startLoad();
             }
-            _loc11_++;
+            _loc20_++;
          }
-         for each(_loc12_ in this._gameInfo.neededPetSkillResource)
+         for each(_loc7_ in this._gameInfo.neededPetSkillResource)
          {
-            _loc12_.startLoad();
+            _loc7_.startLoad();
          }
          this._gameInfo.loaderMap = new MapLoader(MapManager.getMapInfo(this._gameInfo.mapIndex));
          this._gameInfo.loaderMap.load();
@@ -310,7 +316,7 @@ package roomLoading.view
             case 116:
                this._trainerLoad = new TrainerLoader("6");
          }
-         if(this._trainerLoad)
+         if(Boolean(this._trainerLoad))
          {
             this._trainerLoad.load();
          }
@@ -346,6 +352,11 @@ package roomLoading.view
       private function __countDownTick(param1:TimerEvent) : void
       {
          this._selfFinish = this.checkProgress();
+         // The server gives up on loading after 61 s (WaitPlayerLoadingAction), before this countdown ends: report at 50 s.
+         if(!this._selfFinish && !this._reported && this._countDownTimer.currentCount >= 50)
+         {
+            this.reportUnloaded();
+         }
          this._countDownTxt.updateNum();
          if(this._selfFinish)
          {
@@ -361,6 +372,7 @@ package roomLoading.view
       {
          if(!this._selfFinish)
          {
+            this.reportUnloaded();
             if(RoomManager.Instance.current.type == RoomInfo.MATCH_ROOM || RoomManager.Instance.current.type == RoomInfo.CHALLENGE_ROOM)
             {
                StateManager.setState(StateType.ROOM_LIST);
@@ -377,185 +389,220 @@ package roomLoading.view
             {
                StateManager.setState(StateType.MAIN,LabyrinthManager.Instance.show);
             }
-			else if(RoomManager.Instance.current.type == RoomInfo.WORLD_BOSS_FIGHT)
-			{
-				WorldBossManager.IsSuccessStartGame = false;
-				StateManager.setState(StateType.WORLDBOSS_ROOM);
-			}
+            else if(RoomManager.Instance.current.type == RoomInfo.WORLD_BOSS_FIGHT)
+            {
+               WorldBossManager.IsSuccessStartGame = false;
+               StateManager.setState(StateType.WORLDBOSS_ROOM);
+            }
             else
             {
                StateManager.setState(StateType.DUNGEON_LIST);
             }
          }
       }
+      // The loading is timing out: send what is still missing (checkProgress' list, which the game never showed) to the
+      // server, which writes it to its log ("Match loading timed out"), so a stuck item can be found.
+      private function reportUnloaded() : void
+      {
+         var _loc1_:URLVariables = null;
+         var _loc2_:URLRequest = null;
+         var _loc3_:URLLoader = null;
+         if(this._reported)
+         {
+            return;
+         }
+         this._reported = true;
+         try
+         {
+            this.checkProgress();
+            _loc1_ = new URLVariables();
+            _loc1_["room"] = String(RoomManager.Instance.current.type) + "/" + String(this._gameInfo.mapIndex);
+            _loc1_["msg"] = this._unloadedmsg.substr(0,3000);
+            _loc2_ = new URLRequest(PathManager.solveRequestPath("ClientLog.ashx"));
+            _loc2_.method = URLRequestMethod.POST;
+            _loc2_.data = _loc1_;
+            _loc3_ = new URLLoader();
+            _loc3_.addEventListener(IOErrorEvent.IO_ERROR,this.__reportError);
+            _loc3_.addEventListener(SecurityErrorEvent.SECURITY_ERROR,this.__reportError);
+            _loc3_.load(_loc2_);
+         }
+         catch(e:Error)
+         {
+         }
+      }
+
+      private function __reportError(param1:Event) : void
+      {
+      }
+
       
       private function checkProgress() : Boolean
       {
-         var _loc3_:RoomPlayer = null;
-         var _loc4_:GameNeedPetSkillInfo = null;
-         var _loc5_:int = 0;
-         var _loc7_:Player = null;
-         var _loc8_:PetInfo = null;
-         var _loc9_:int = 0;
-         var _loc10_:PetSkillTemplateInfo = null;
-         var _loc11_:BallInfo = null;
+         var _loc1_:RoomPlayer = null;
+         var _loc2_:GameNeedPetSkillInfo = null;
+         var _loc3_:int = 0;
+         var _loc4_:Player = null;
+         var _loc5_:PetInfo = null;
+         var _loc6_:int = 0;
+         var _loc7_:PetSkillTemplateInfo = null;
+         var _loc8_:BallInfo = null;
          this._unloadedmsg = "";
-         var _loc1_:int = 0;
-         var _loc2_:int = 0;
-         for each(_loc3_ in this._gameInfo.roomPlayers)
+         var _loc9_:int = 0;
+         var _loc10_:int = 0;
+         for each(_loc1_ in this._gameInfo.roomPlayers)
          {
-            if(!_loc3_.isViewer)
+            if(!_loc1_.isViewer)
             {
-               _loc7_ = this._gameInfo.findLivingByPlayerID(_loc3_.playerInfo.ID,_loc3_.playerInfo.ZoneID);
-               if(_loc7_.character.completed)
+               _loc4_ = this._gameInfo.findLivingByPlayerID(_loc1_.playerInfo.ID,_loc1_.playerInfo.ZoneID);
+               if(_loc4_.character.completed)
                {
-                  _loc2_++;
+                  _loc10_++;
                }
                else
                {
-                  this._unloadedmsg += _loc3_.playerInfo.NickName + "gameplayer.character.completed false\n";
-                  this._unloadedmsg += _loc7_.character.getCharacterLoadLog();
+                  this._unloadedmsg += _loc1_.playerInfo.NickName + "gameplayer.character.completed false\n";
+                  this._unloadedmsg += _loc4_.character.getCharacterLoadLog();
                }
-               _loc1_++;
-               if(_loc7_.movie.completed)
+               _loc9_++;
+               if(_loc4_.movie.completed)
                {
-                  _loc2_++;
-               }
-               else
-               {
-                  this._unloadedmsg += _loc3_.playerInfo.NickName + "gameplayer.movie.completed false\n";
-               }
-               _loc1_++;
-               if(LoadBombManager.Instance.getLoadBombComplete(_loc3_.currentWeapInfo))
-               {
-                  _loc2_++;
+                  _loc10_++;
                }
                else
                {
-                  this._unloadedmsg += "LoadBombManager.getLoadBombComplete(info.currentWeapInfo) false" + LoadBombManager.Instance.getUnloadedBombString(_loc3_.currentWeapInfo) + "\n";
+                  this._unloadedmsg += _loc1_.playerInfo.NickName + "gameplayer.movie.completed false\n";
                }
-               _loc1_++;
-               _loc8_ = _loc7_.playerInfo.currentPet;
-               if(_loc8_)
+               _loc9_++;
+               if(LoadBombManager.Instance.getLoadBombComplete(_loc1_.currentWeapInfo))
                {
-                  if(_loc8_.assetReady)
+                  _loc10_++;
+               }
+               else
+               {
+                  this._unloadedmsg += "LoadBombManager.getLoadBombComplete(info.currentWeapInfo) false" + LoadBombManager.Instance.getUnloadedBombString(_loc1_.currentWeapInfo) + "\n";
+               }
+               _loc9_++;
+               _loc5_ = _loc4_.playerInfo.currentPet;
+               if(Boolean(_loc5_))
+               {
+                  if(_loc5_.assetReady)
                   {
-                     _loc2_++;
+                     _loc10_++;
                   }
-                  _loc1_++;
-                  for each(_loc9_ in _loc8_.equipdSkills)
+                  _loc9_++;
+                  for each(_loc6_ in _loc5_.equipdSkills)
                   {
-                     if(_loc9_ > 0)
+                     if(_loc6_ > 0)
                      {
-                        _loc10_ = PetSkillManager.getSkillByID(_loc9_);
-                        if(_loc10_.EffectPic)
+                        _loc7_ = PetSkillManager.getSkillByID(_loc6_);
+                        if(Boolean(_loc7_.EffectPic))
                         {
-                           if(ModuleLoader.hasDefinition(_loc10_.EffectClassLink))
+                           if(ModuleLoader.hasDefinition(_loc7_.EffectClassLink))
                            {
-                              _loc2_++;
+                              _loc10_++;
                            }
                            else
                            {
-                              this._unloadedmsg += "ModuleLoader.hasDefinition(skill.EffectClassLink):" + _loc10_.EffectClassLink + " false\n";
+                              this._unloadedmsg += "ModuleLoader.hasDefinition(skill.EffectClassLink):" + _loc7_.EffectClassLink + " false\n";
                            }
-                           _loc1_++;
+                           _loc9_++;
                         }
-                        if(_loc10_.NewBallID != -1)
+                        if(_loc7_.NewBallID != -1)
                         {
-                           _loc11_ = BallManager.findBall(_loc10_.NewBallID);
-                           if(_loc11_.isComplete())
+                           _loc8_ = BallManager.findBall(_loc7_.NewBallID);
+                           if(_loc8_.isComplete())
                            {
-                              _loc2_++;
+                              _loc10_++;
                            }
                            else
                            {
-                              this._unloadedmsg += "BallManager.findBall(skill.NewBallID):" + _loc10_.NewBallID + "false\n";
+                              this._unloadedmsg += "BallManager.findBall(skill.NewBallID):" + _loc7_.NewBallID + "false\n";
                            }
-                           _loc1_++;
+                           _loc9_++;
                         }
                      }
                   }
                }
             }
          }
-         for each(_loc4_ in this._gameInfo.neededPetSkillResource)
+         for each(_loc2_ in this._gameInfo.neededPetSkillResource)
          {
-            if(_loc4_.effect)
+            if(Boolean(_loc2_.effect))
             {
-               if(ModuleLoader.hasDefinition(_loc4_.effectClassLink))
+               if(ModuleLoader.hasDefinition(_loc2_.effectClassLink))
                {
-                  _loc2_++;
+                  _loc10_++;
                }
                else
                {
-                  this._unloadedmsg += "ModuleLoader.hasDefinition(" + _loc4_.effectClassLink + ") false\n";
+                  this._unloadedmsg += "ModuleLoader.hasDefinition(" + _loc2_.effectClassLink + ") false\n";
                }
-               _loc1_++;
+               _loc9_++;
             }
          }
-         _loc5_ = 0;
-         while(_loc5_ < this._gameInfo.neededMovies.length)
+         _loc3_ = 0;
+         while(_loc3_ < this._gameInfo.neededMovies.length)
          {
-            if(this._gameInfo.neededMovies[_loc5_].type == 2)
+            if(this._gameInfo.neededMovies[_loc3_].type == 2)
             {
-               if(ModuleLoader.hasDefinition(this._gameInfo.neededMovies[_loc5_].classPath))
+               if(ModuleLoader.hasDefinition(this._gameInfo.neededMovies[_loc3_].classPath))
                {
-                  _loc2_++;
+                  _loc10_++;
                }
                else
                {
-                  this._unloadedmsg += "ModuleLoader.hasDefinition(_gameInfo.neededMovies[i].classPath):" + this._gameInfo.neededMovies[_loc5_].classPath + " false\n";
+                  this._unloadedmsg += "ModuleLoader.hasDefinition(_gameInfo.neededMovies[i].classPath):" + this._gameInfo.neededMovies[_loc3_].classPath + " false\n";
                }
-               _loc1_++;
+               _loc9_++;
             }
-            else if(this._gameInfo.neededMovies[_loc5_].type == 1)
+            else if(this._gameInfo.neededMovies[_loc3_].type == 1)
             {
-               if(LoadBombManager.Instance.getLivingBombComplete(this._gameInfo.neededMovies[_loc5_].bombId))
+               if(LoadBombManager.Instance.getLivingBombComplete(this._gameInfo.neededMovies[_loc3_].bombId))
                {
-                  _loc2_++;
+                  _loc10_++;
                }
                else
                {
-                  this._unloadedmsg += "LoadBombManager.getLivingBombComplete(_gameInfo.neededMovies[i].bombId):" + this._gameInfo.neededMovies[_loc5_].bombId + " false\n";
+                  this._unloadedmsg += "LoadBombManager.getLivingBombComplete(_gameInfo.neededMovies[i].bombId):" + this._gameInfo.neededMovies[_loc3_].bombId + " false\n";
                }
-               _loc1_++;
+               _loc9_++;
             }
-            _loc5_++;
+            _loc3_++;
          }
          if(this._gameInfo.loaderMap.completed)
          {
-            _loc2_++;
+            _loc10_++;
          }
          else
          {
             this._unloadedmsg += "_gameInfo.loaderMap.completed false\n";
          }
-         _loc1_++;
+         _loc9_++;
          if(LoadBombManager.Instance.getLoadSpecialBombComplete())
          {
-            _loc2_++;
+            _loc10_++;
          }
          else
          {
             this._unloadedmsg += "LoadBombManager.getLoadSpecialBombComplete() false  " + LoadBombManager.Instance.getUnloadedSpecialBombString() + "\n";
          }
-         _loc1_++;
-         if(this._trainerLoad)
+         _loc9_++;
+         if(Boolean(this._trainerLoad))
          {
             if(this._trainerLoad.completed)
             {
-               _loc2_++;
+               _loc10_++;
             }
             else
             {
                this._unloadedmsg += "_trainerLoad.completed false\n";
             }
-            _loc1_++;
+            _loc9_++;
          }
-         var _loc6_:Number = int(_loc2_ / _loc1_ * 100);
-         GameInSocketOut.sendLoadingProgress(_loc6_);
-         RoomManager.Instance.current.selfRoomPlayer.progress = _loc6_;
-         return _loc1_ == _loc2_;
+         var _loc11_:Number = int(_loc10_ / _loc9_ * 100);
+         GameInSocketOut.sendLoadingProgress(_loc11_);
+         RoomManager.Instance.current.selfRoomPlayer.progress = _loc11_;
+         return _loc9_ == _loc10_;
       }
       
       public function dispose() : void
@@ -580,7 +627,7 @@ package roomLoading.view
             this._characterItems[_loc1_] = null;
             _loc1_++;
          }
-         if(this._dungeonMapItem)
+         if(Boolean(this._dungeonMapItem))
          {
             ObjectUtils.disposeObject(this._dungeonMapItem);
             this._dungeonMapItem = null;
@@ -595,10 +642,11 @@ package roomLoading.view
          this._tipsItem = null;
          this._countDownTimer = null;
          this._viewerItem = null;
-         if(parent)
+         if(Boolean(parent))
          {
             parent.removeChild(this);
          }
       }
    }
 }
+

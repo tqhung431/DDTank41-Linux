@@ -78,6 +78,12 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
 
 ### Game client (browser / Ruffle)
 
+- **What a stuck match loading waits for:** when match loading has not finished after 50 seconds (the server
+  gives up at 61), the client sends the list of what is still missing (bombs, map, players' outfits, pets)
+  to the server's log: `Match loading timed out ... still waiting for: ...`. The game built this list but
+  never showed it.
+- **No more `circlelight/0.swf` errors:** a character with glowing armour but no weapon glow asked for a weapon
+  glow file "0" that does not exist.
 - **Freeze after every shot:** each crater a bomb dug stopped the game for about 150 ms (several per shot
   with 3-shot weapons). The hole was cut with `BitmapData.draw`, which Ruffle runs on the graphics card, and
   the next read of the ground (the crater rim, then the physics on every frame) waited for the whole map to

@@ -13,7 +13,6 @@ package ddt.view.character
    
    public class BaseLightLayer extends Sprite implements ILayer
    {
-       
       
       private var _light:MovieClip;
       
@@ -42,7 +41,9 @@ package ddt.view.character
       
       protected function initLoader() : void
       {
-         if(this.getId() == "00")
+         // "0" (a Nimbus ending in 00: armour glow, no weapon glow) has no file either: circlelight/0.swf is a 404.
+         // LoginStateView makes this layer without asking getHaveCircle() first.
+         if(this.getId() == "00" || this.getId() == "0")
          {
             return;
          }
@@ -72,7 +73,7 @@ package ddt.view.character
       protected function __sourceComplete(param1:LoaderEvent = null) : void
       {
          var _loc2_:Object = null;
-         if(this._loader)
+         if(Boolean(this._loader))
          {
             this._loader.removeEventListener(LoaderEvent.COMPLETE,this.__sourceComplete);
          }
@@ -122,18 +123,18 @@ package ddt.view.character
       
       public function dispose() : void
       {
-         if(this._light && this._light.parent)
+         if(Boolean(this._light) && Boolean(this._light.parent))
          {
             this._light.parent.removeChild(this._light);
          }
          this._light = null;
          this._callBack = null;
-         if(this._loader)
+         if(Boolean(this._loader))
          {
             this._loader.removeEventListener(LoaderEvent.COMPLETE,this.__sourceComplete);
          }
          this._loader = null;
-         if(this.parent)
+         if(Boolean(this.parent))
          {
             this.parent.removeChild(this);
          }
@@ -159,3 +160,4 @@ package ddt.view.character
       }
    }
 }
+

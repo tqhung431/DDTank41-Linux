@@ -167,6 +167,8 @@ namespace Tank.Web
             });
             // Fonts Ruffle draws the game's text with (see RuffleFonts).
             RuffleFonts.Map(app);
+            // What the client still missed when match loading timed out, into the log (see ClientLog).
+            ClientLog.Map(app);
             // WebSocket -> TCP bridge so the game socket works under Ruffle in a browser.
             app.Map("/socket/{port:int}", context => SocketProxy.Handle(context, settings));
             // config.xml hardcodes http://127.0.0.1/ for every site; point it at this host instead.

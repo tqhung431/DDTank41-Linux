@@ -32,6 +32,11 @@
 #   ddt.view.tips.GoodTip
 #                  the weapon tooltip shows the strengthen bonus on the damage again, e.g. "60(+216)" like
 #                  hats and clothes: the decompiled code overwrote it with an unset variable.
+#   ddt.view.character.BaseLightLayer
+#                  no request for circlelight/0.swf (a 404): a Nimbus ending in 00 has no weapon glow.
+#   roomLoading.view.RoomLoadingView
+#                  when match loading times out, the list of what is still missing (built by checkProgress and
+#                  never shown) goes to the server's log through Request/ClientLog.ashx.
 #
 # 1.png is the character creation module. It starts with a 37-byte "road7<md5>" header that Loading.swf
 # compares with md5.xml; the header is put back unchanged, so md5.xml needs no change. Its classes are
@@ -61,6 +66,8 @@ CLASSES=(
   game.view.GameView
   game.view.experience.ExpView
   ddt.view.tips.GoodTip
+  ddt.view.character.BaseLightLayer
+  roomLoading.view.RoomLoadingView
 )
 
 REGISTER_CLASSES=(

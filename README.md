@@ -179,6 +179,15 @@ grep -E "Upstream|fetch failed|Not caching" deploy/docker/data/logs/web.log | ta
 grep " /resource/" deploy/docker/data/logs/web.log | awk '{ms = $NF; sub("ms", "", ms); if (ms + 0 > 5000) print}' | tail -20
 ```
 
+If no art file failed, the game itself names what it was waiting for, 50 seconds into a stuck loading:
+
+```bash
+grep "Match loading timed out" deploy/docker/data/logs/web.log | tail -3
+```
+
+For example `LoadBombManager.getLoadBombComplete ... false 1,3,4` (the bombs of those weapons), or
+`_gameInfo.loaderMap.completed false` (the map).
+
 `Upstream fetch failed` or files taking several seconds mean the server cannot reach `DDTANK_RESOURCE_UPSTREAM`
 well (it is in Vietnam; a server abroad, e.g. in a cloud region far away, can be slow or blocked): download
 everything ahead of time (above), or copy a filled cache from a machine that can reach it. A match that has loaded
