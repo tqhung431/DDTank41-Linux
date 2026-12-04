@@ -12,7 +12,8 @@ Checks by extension:
   .flv  FLV header                                         any   not empty, not an HTML page
 Images are accepted in any of the three formats whatever their extension (the upstream has JPEGs named .png, which
 the client reads fine). A SWF behind a few extra bytes (today's upstream art, e.g. 00 03 5E 5F 5E then "CWS") is
-reported as fixable, as is one with a byte of its compressed data flipped (living135.swf): --fix repairs them in
+reported as fixable, as is one with a byte of its compressed data flipped (living135.swf), and any file behind the
+upstream's 5-byte marker 00 03 5E 5F 5E (it also flips byte 16 of the file: SWF, PNG or JPEG): --fix repairs them in
 place (Tank.Web also does it while downloading, and on start).
 
 Usage (the folder: deploy/docker/data/resource-cache with Docker, resource-cache/ without):
@@ -60,19 +61,47 @@ def unpacks(swf):
     return z.eof and len(out) == expected
 
 
+MARKER = b"\x00\x03\x5e\x5f\x5e"
+
+
+def png_header_ok(d):
+    n = struct.unpack(">I", d[8:12])[0]
+    return len(d) >= 20 + n and zlib.crc32(d[12:16 + n]) == struct.unpack(">I", d[16 + n:20 + n])[0]
+
+
+def flip_search(swf):
+    for i in range(8, min(len(swf), 8 + 64 + 1)):
+        swf[i] ^= 0xFF
+        if unpacks(bytes(swf)):
+            return i
+        swf[i] ^= 0xFF
+    return None
+
+
 def repaired(path):
-    """(repaired SWF bytes, what was done), or (None, None): same as Tank.Web's SwfHeader.Repair."""
+    """(repaired bytes, what was done), or (None, None): same as Tank.Web's ArtRepair.Repair."""
     with open(path, "rb") as f:
         data = f.read()
+    if data[:5] == MARKER and len(data) > 5 + 16:
+        b = bytearray(data[5:])
+        b[16] ^= 0xFF
+        if b[:3] == b"CWS" and not unpacks(bytes(b)):
+            b[16] ^= 0xFF
+            i = flip_search(b)
+            return bytes(b), "removed the upstream's marker" + (f", flipped back byte {i}" if i else " (still damaged)")
+        if b[:4] == b"\x89PNG" and not png_header_ok(b):
+            b[16] ^= 0xFF
+            return bytes(b), "removed the upstream's marker"
+        return bytes(b), "removed the upstream's marker, flipped back byte 16"
+    if not path.lower().endswith(".swf") and data[:3] != b"CWS":
+        return None, None
     offset = swf_offset(path)
     swf = bytearray(data[offset:])
     if swf[:3] != b"CWS" or len(swf) < 10 or unpacks(bytes(swf)):
         return (bytes(swf), f"removed a {offset}-byte header") if offset else (None, None)
-    for i in range(8, min(len(swf), 8 + 64 + 1)):
-        swf[i] ^= 0xFF
-        if unpacks(bytes(swf)):
-            return bytes(swf), (f"removed a {offset}-byte header, " if offset else "") + f"flipped back byte {i}"
-        swf[i] ^= 0xFF
+    i = flip_search(swf)
+    if i is not None:
+        return bytes(swf), (f"removed a {offset}-byte header, " if offset else "") + f"flipped back byte {i}"
     return (bytes(swf), f"removed a {offset}-byte header") if offset else (None, None)
 
 
@@ -86,6 +115,8 @@ def problem(path):
         head = f.read(64)
         f.seek(max(0, size - 16))
         tail = f.read()
+    if head[:5] == MARKER:
+        return "fixable: behind the upstream's 5-byte marker"
     low = head.lstrip(b"\xef\xbb\xbf \t\r\n").lower()
     if ext not in (".xml", ".html", ".htm", ".txt") and (low.startswith(b"<!doctype html") or low.startswith(b"<html")):
         return "an HTML page"

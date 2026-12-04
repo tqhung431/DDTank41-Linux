@@ -29,8 +29,8 @@ namespace Tank.Web
 
         private static readonly TimeSpan MissTtl = TimeSpan.FromMinutes(10);
 
-        /// <summary>SWF files up to this size are read whole to remove an extra header (SwfHeader); bigger ones stream as is.</summary>
-        private const long MaxBufferedSwf = 32L * 1024 * 1024;
+        /// <summary>Art files up to this size are read whole to repair them (ArtRepair); bigger ones stream as is.</summary>
+        private const long MaxBuffered = 32L * 1024 * 1024;
 
         private readonly Uri upstream;
 
@@ -127,28 +127,28 @@ namespace Tank.Web
                         context.Response.Headers[name] = string.Join(",", values);
                     }
                 }
-                bool isSwf = relative.EndsWith(".swf", StringComparison.OrdinalIgnoreCase);
+                bool mayNeedRepair = ArtRepair.MayNeedRepair(relative);
                 if (!isGet)
                 {
-                    if (isSwf)
+                    if (mayNeedRepair)
                     {
-                        context.Response.Headers.ContentLength = null; // may drop an extra header (SwfHeader)
+                        context.Response.Headers.ContentLength = null; // the repair may drop a header (ArtRepair)
                     }
                     return true;
                 }
 
-                // A SWF is read whole (they are small), so an extra header the upstream puts before it can be removed
-                // before it reaches the client and the cache (SwfHeader).
-                long? swfLength = response.Content.Headers.ContentLength;
-                if (isSwf && response.StatusCode == System.Net.HttpStatusCode.OK && (swfLength ?? 0) <= MaxBufferedSwf)
+                // An art file is read whole, so what the upstream did to it can be undone before it reaches the client
+                // and the cache (ArtRepair).
+                long? fullLength = response.Content.Headers.ContentLength;
+                if (mayNeedRepair && response.StatusCode == System.Net.HttpStatusCode.OK && (fullLength ?? 0) <= MaxBuffered)
                 {
                     byte[] data = await response.Content.ReadAsByteArrayAsync(context.RequestAborted);
-                    bool complete = swfLength == null || data.Length == swfLength;
+                    bool complete = fullLength == null || data.Length == fullLength;
                     string change = null;
-                    byte[] repaired = complete ? SwfHeader.Repair(data, out change) : null;
+                    byte[] repaired = complete ? ArtRepair.Repair(data, relative, out change) : null;
                     if (repaired != null)
                     {
-                        log.InfoFormat("Repaired the SWF {0}: {1}", relative, change);
+                        log.InfoFormat("Repaired {0}: {1}", relative, change);
                         data = repaired;
                     }
                     context.Response.Headers.ContentLength = data.Length;

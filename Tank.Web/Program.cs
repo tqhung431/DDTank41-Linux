@@ -113,12 +113,12 @@ namespace Tank.Web
             if (!string.IsNullOrEmpty(settings.ResourceUpstream))
             {
                 ResourceProxy resourceProxy = new ResourceProxy(settings.ResourceUpstream, settings.ResourceCacheRoot);
-                // SWF files cached before Tank.Web repaired the upstream's scrambled ones (SwfHeader) are fixed here, in
+                // Art cached before Tank.Web repaired what the upstream does to some files (ArtRepair) is fixed here, in
                 // the background: the first run unpacks every cached SWF once.
                 System.Threading.Tasks.Task.Run(() =>
                 {
-                    int fixedSwf = SwfHeader.FixFolder(settings.ResourceCacheRoot);
-                    log.InfoFormat("Checked the cached SWF files: {0} repaired", fixedSwf);
+                    int repairedCount = ArtRepair.FixFolder(settings.ResourceCacheRoot);
+                    log.InfoFormat("Checked the cached art: {0} file(s) repaired", repairedCount);
                 });
                 app.Use(async (context, next) =>
                 {
