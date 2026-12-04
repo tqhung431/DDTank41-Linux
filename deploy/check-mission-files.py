@@ -136,7 +136,7 @@ def check(server, path, classes):
         if missing is None:
             return code, "not a readable SWF"
         if missing:
-            return code, "loads, but has no class " + ", ".join(missing)
+            return code, missing
     return code, None
 
 
@@ -154,7 +154,24 @@ def main():
     paths = sorted(files)
     with ThreadPoolExecutor(args.jobs) as pool:
         results = list(pool.map(lambda p: check(args.server, p, files[p]["classes"]), paths))
-    bad = [(p, code, why) for p, (code, why) in zip(paths, results) if code != 200 or why]
+    result = dict(zip(paths, results))
+
+    def found_elsewhere(path, cls):
+        # A mission can load the same class name from two files (bullet61 from blastout61.swf and bullet61.swf);
+        # the class only has to come from one of them.
+        users = files[path]["users"]
+        return any(q != path and cls in files[q]["classes"] and files[q]["users"] & users
+                   and result[q][0] == 200 and (result[q][1] is None or (isinstance(result[q][1], list) and cls not in result[q][1]))
+                   for q in paths)
+
+    bad = []
+    for p in paths:
+        code, why = result[p]
+        if isinstance(why, list):
+            missing = [c for c in why if not found_elsewhere(p, c)]
+            why = "loads, but has no class " + ", ".join(missing) if missing else None
+        if code != 200 or why:
+            bad.append((p, code, why))
     print(f"{len(paths) - len(bad)} ok, {len(bad)} with a problem")
     for path, code, why in bad:
         users = sorted(files[path]["users"])
