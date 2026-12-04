@@ -162,6 +162,11 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
   `CWS`). Today's client skips them; this 4.1 client cannot ("Error decompressing SWF: corrupt deflate stream"),
   so a mission with that monster never finished loading. Tank.Web removes those bytes when it downloads a SWF, and
   from files already in the cache when it starts. `deploy/check-resource-cache.py --fix` does the same by hand.
+  Behind that header, `living135.swf` (Cảm tử quân in Pháo Đài Hắc Ám, Nô Lệ Mê Cung) also has one byte of its
+  compressed data with every bit flipped (byte 16: `0x16` served as `0xE9`), so it still did not unpack ("invalid
+  code lengths set") and Pháo Đài Hắc Ám stage 1 never loaded. Tank.Web now finds that byte (the one whose flip
+  makes the data unpack completely, zlib checksum included) when it downloads a SWF, and in the cache in the
+  background at start (each file once); `check-resource-cache.py --fix` does it too.
   A player who reached such a mission before kept failing: the client saves every file it downloads in the
   browser's storage (once "save files" is allowed) before opening it, and loads it from there next time, broken
   bytes included. The client's file version (`<version ... to=...>` in `config.xml`) is now 18, which makes every

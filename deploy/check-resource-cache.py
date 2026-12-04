@@ -12,7 +12,8 @@ Checks by extension:
   .flv  FLV header                                         any   not empty, not an HTML page
 Images are accepted in any of the three formats whatever their extension (the upstream has JPEGs named .png, which
 the client reads fine). A SWF behind a few extra bytes (today's upstream art, e.g. 00 03 5E 5F 5E then "CWS") is
-reported as fixable: --fix removes those bytes in place (Tank.Web also does it while downloading, and on start).
+reported as fixable, as is one with a byte of its compressed data flipped (living135.swf): --fix repairs them in
+place (Tank.Web also does it while downloading, and on start).
 
 Usage (the folder: deploy/docker/data/resource-cache with Docker, resource-cache/ without):
   python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache            # report only
@@ -46,6 +47,33 @@ def swf_offset(path):
         if d[i:i + 1] == b"F" and struct.unpack("<I", d[i + 4:i + 8])[0] == size - i:
             return i
     return 0
+
+
+def unpacks(swf):
+    """True when the CWS data in swf unpacks completely (checksum included) to the length in its header."""
+    expected = struct.unpack("<I", swf[4:8])[0] - 8
+    z = zlib.decompressobj()
+    try:
+        out = z.decompress(swf[8:], expected + 1)
+    except zlib.error:
+        return False
+    return z.eof and len(out) == expected
+
+
+def repaired(path):
+    """(repaired SWF bytes, what was done), or (None, None): same as Tank.Web's SwfHeader.Repair."""
+    with open(path, "rb") as f:
+        data = f.read()
+    offset = swf_offset(path)
+    swf = bytearray(data[offset:])
+    if swf[:3] != b"CWS" or len(swf) < 10 or unpacks(bytes(swf)):
+        return (bytes(swf), f"removed a {offset}-byte header") if offset else (None, None)
+    for i in range(8, min(len(swf), 8 + 64 + 1)):
+        swf[i] ^= 0xFF
+        if unpacks(bytes(swf)):
+            return bytes(swf), (f"removed a {offset}-byte header, " if offset else "") + f"flipped back byte {i}"
+        swf[i] ^= 0xFF
+    return (bytes(swf), f"removed a {offset}-byte header") if offset else (None, None)
 
 
 def problem(path):
@@ -91,6 +119,8 @@ def problem(path):
                         total += len(z.decompress(chunk))
                     total += len(z.flush())
                 except zlib.error as e:
+                    if repaired(path)[0] is not None:
+                        return "fixable: one byte of its compressed data flipped"
                     return f"damaged zlib data ({e})"
                 if not z.eof:
                     return "cut short (zlib data ends early)"
@@ -159,14 +189,14 @@ def main():
     if fixable and args.fix:
         for rel in fixable:
             path = os.path.join(root, rel)
-            offset = swf_offset(path)
-            with open(path, "rb") as f:
-                data = f.read()[offset:]
+            data, change = repaired(path)
+            if data is None:
+                continue
             with open(path + ".part", "wb") as f:
                 f.write(data)
             os.replace(path + ".part", path)
             why = problem(path)
-            print(f"  fixed {rel}" + (f" (still: {why})" if why else ""))
+            print(f"  fixed {rel}: {change}" + (f" (still: {why})" if why else ""))
         bad = [(rel, why) for rel, why in bad if not why.startswith("fixable")]
     if bad and args.move:
         dest = os.path.abspath(args.move)

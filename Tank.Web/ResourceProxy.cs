@@ -143,22 +143,24 @@ namespace Tank.Web
                 if (isSwf && response.StatusCode == System.Net.HttpStatusCode.OK && (swfLength ?? 0) <= MaxBufferedSwf)
                 {
                     byte[] data = await response.Content.ReadAsByteArrayAsync(context.RequestAborted);
-                    int offset = SwfHeader.Find(data, data.Length);
-                    if (offset > 0)
+                    bool complete = swfLength == null || data.Length == swfLength;
+                    string change = null;
+                    byte[] repaired = complete ? SwfHeader.Repair(data, out change) : null;
+                    if (repaired != null)
                     {
-                        log.InfoFormat("Removed a {0}-byte header before the SWF in {1}", offset, relative);
+                        log.InfoFormat("Repaired the SWF {0}: {1}", relative, change);
+                        data = repaired;
                     }
-                    int length = data.Length - offset;
-                    context.Response.Headers.ContentLength = length;
-                    await context.Response.Body.WriteAsync(data.AsMemory(offset, length), context.RequestAborted);
-                    if (cacheFile != null && (swfLength == null || data.Length == swfLength))
+                    context.Response.Headers.ContentLength = data.Length;
+                    await context.Response.Body.WriteAsync(data, context.RequestAborted);
+                    if (cacheFile != null && complete)
                     {
                         Directory.CreateDirectory(Path.GetDirectoryName(cacheFile));
                         tempFile = cacheFile + "." + Guid.NewGuid().ToString("N") + ".part";
-                        await File.WriteAllBytesAsync(tempFile, data.AsMemory(offset, length).ToArray());
+                        await File.WriteAllBytesAsync(tempFile, data);
                         File.Move(tempFile, cacheFile, overwrite: true);
                         tempFile = null;
-                        log.InfoFormat("Cached {0} ({1} bytes)", relative, length);
+                        log.InfoFormat("Cached {0} ({1} bytes)", relative, data.Length);
                     }
                     return true;
                 }

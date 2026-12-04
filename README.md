@@ -204,7 +204,8 @@ python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache
 sudo python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache --move deploy/docker/data/resource-bad
 ```
 
-A SWF reported as "fixable" (a few extra bytes before it, in today's upstream art) is repaired in place with `--fix`;
+A SWF reported as "fixable" (a few extra bytes before it, or one flipped byte, in today's upstream art) is repaired
+in place with `--fix`;
 Tank.Web also repairs them when it downloads them and when it starts.
 
 **A dungeon stage stays at 98-99% loading, with a 404 in the browser console.** Some files the 4.1 dungeons ask for
