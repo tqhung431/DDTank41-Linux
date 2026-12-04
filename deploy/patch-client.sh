@@ -81,6 +81,7 @@ CLASSES=(
   game.model.GameNeedMovieInfo
   game.objects.SimpleObject
   game.objects.TransmissionGate
+  ddt.loader.MapLoader
 )
 
 REGISTER_CLASSES=(

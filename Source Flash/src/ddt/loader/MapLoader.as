@@ -14,7 +14,6 @@ package ddt.loader
    
    public class MapLoader extends EventDispatcher
    {
-       
       
       private var _info:MapInfo;
       
@@ -130,11 +129,8 @@ package ddt.loader
          if(param1.loader.isSuccess)
          {
             this._fore = param1.loader.content as Bitmap;
-            if(this._fore != null)
-            {
-               this.count();
-            }
          }
+         this.count();
       }
       
       private function __deadComplete(param1:LoaderEvent) : void
@@ -143,11 +139,8 @@ package ddt.loader
          if(param1.loader.isSuccess)
          {
             this._dead = param1.loader.content as Bitmap;
-            if(this._dead != null)
-            {
-               this.count();
-            }
          }
+         this.count();
       }
       
       private function count() : void
@@ -164,33 +157,33 @@ package ddt.loader
       {
          this._info = null;
          ObjectUtils.disposeObject(this._back);
-         if(this._back)
+         if(Boolean(this._back))
          {
             this._back = null;
          }
          ObjectUtils.disposeObject(this._dead);
-         if(this._dead)
+         if(Boolean(this._dead))
          {
             this._dead = null;
          }
          ObjectUtils.disposeObject(this._fore);
-         if(this._fore)
+         if(Boolean(this._fore))
          {
             this._fore = null;
          }
-         if(this._loaderBack)
+         if(Boolean(this._loaderBack))
          {
             this._loaderBack.removeEventListener(LoaderEvent.COMPLETE,this.__backComplete);
          }
-         if(this._loaderDead)
+         if(Boolean(this._loaderDead))
          {
             this._loaderDead.removeEventListener(LoaderEvent.COMPLETE,this.__deadComplete);
          }
-         if(this._loaderFore)
+         if(Boolean(this._loaderFore))
          {
             this._loaderFore.removeEventListener(LoaderEvent.COMPLETE,this.__foreComplete);
          }
-         if(this._loaderMiddle)
+         if(Boolean(this._loaderMiddle))
          {
             this._loaderMiddle.removeEventListener(LoaderEvent.COMPLETE,this.__middleComplete);
          }
@@ -201,3 +194,4 @@ package ddt.loader
       }
    }
 }
+
