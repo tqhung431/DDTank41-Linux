@@ -210,7 +210,8 @@ Tank.Web also repairs them when it downloads them and when it starts.
 **A dungeon stage stays at 98-99% loading, with a 404 in the browser console.** Some files the 4.1 dungeons ask for
 are gone from VNG today (e.g. `image/game/effect/3/1124object3.swf`, Bộ Lạc Tà Thần stage 3). The client now goes on
 without such a file after its retries (what the file drew is just not shown), so update the client if it still
-waits. To list every dungeon and monster file the server cannot serve:
+waits. To list every dungeon, monster and map file the server cannot serve, and SWF files that load but lack the class the
+game waits for:
 
 ```bash
 python3 deploy/check-mission-files.py

@@ -87,8 +87,8 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
   upstream today (e.g. `image/game/effect/3/1124object3.swf`, `game.crazyTank.view.Focus`, Bộ Lạc Tà Thần stage
   3), so everyone stayed at 99% until the server gave up. A file that still fails after the client's retries now
   counts as loaded, and a map object whose art is missing is left empty instead of stopping the game with an error
-  (`SimpleObject`, `TransmissionGate`). `deploy/check-mission-files.py` lists every mission and monster file the
-  server cannot serve.
+  (`SimpleObject`, `TransmissionGate`). `deploy/check-mission-files.py` lists every mission, monster and map file the
+  server cannot serve, and SWF files that load but do not have the class the game waits for.
 - **Two "Chọn phó bản" titles in a dungeon room:** before a dungeon is chosen, the room shows
   `image/map/10000/show1.jpg`, which in today's art already has a "Chọn phó bản" title, and the client drew its
   own "CHỌN PHÓ BẢN" button over it. The button now shows on mouse over only, as it already did over a chosen
