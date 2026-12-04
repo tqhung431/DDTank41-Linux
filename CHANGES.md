@@ -155,6 +155,10 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
   `CWS`). Today's client skips them; this 4.1 client cannot ("Error decompressing SWF: corrupt deflate stream"),
   so a mission with that monster never finished loading. Tank.Web removes those bytes when it downloads a SWF, and
   from files already in the cache when it starts. `deploy/check-resource-cache.py --fix` does the same by hand.
+  A player who reached such a mission before kept failing: the client saves every file it downloads in the
+  browser's storage (once "save files" is allowed) before opening it, and loads it from there next time, broken
+  bytes included. The client's file version (`<version ... to=...>` in `config.xml`) is now 18, which makes every
+  client drop the files it saved (and its `?lv=` changes, so the browser's own cache is bypassed too).
 - **Match loading stuck at 98% after downloading the art:** the art cache can hold the same folder in two
   spellings (`image/bomb/blastOut/` from the game's requests, `image/bomb/blastout/` from
   `prefetch-resources.py`), each with different files. The server looked in the first matching folder only, so

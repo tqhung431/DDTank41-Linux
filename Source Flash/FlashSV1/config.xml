@@ -95,7 +95,9 @@
 <PETS_EAT enable="true"/>
 </config>
 <update>
-<version from="1" to="17">
+<!-- Raise "to" when art files served before were broken: the client keeps every file it loaded in the browser's
+     storage (once the player allowed saving files) and loads from there first; a new version drops the files below. -->
+<version from="1" to="18">
 <file value="flash/*"/>
 <file value="*"/>
 </version>
