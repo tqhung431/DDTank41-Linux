@@ -8,7 +8,6 @@ package game.model
    
    public class GameNeedMovieInfo
    {
-       
       
       public var type:int;
       
@@ -17,6 +16,8 @@ package game.model
       public var classPath:String;
       
       public var bombId:int;
+      
+      public var loader:BaseLoader;
       
       public function GameNeedMovieInfo()
       {
@@ -33,6 +34,11 @@ package game.model
          return _loc1_ + this.path;
       }
       
+      public function get failed() : Boolean
+      {
+         return this.loader != null && this.loader.isComplete && !this.loader.isSuccess;
+      }
+      
       public function startBomb() : void
       {
          var _loc1_:String = this.classPath.replace("tank.resource.bombs.Bomb","");
@@ -44,13 +50,13 @@ package game.model
       {
          if(StringUtils.endsWith(this.filePath.toLocaleLowerCase(),"jpg") || StringUtils.endsWith(this.filePath.toLocaleLowerCase(),"png"))
          {
-            LoaderManager.Instance.creatAndStartLoad(this.filePath,BaseLoader.BITMAP_LOADER);
+            this.loader = LoaderManager.Instance.creatAndStartLoad(this.filePath,BaseLoader.BITMAP_LOADER);
          }
          else
          {
             if(this.type == 2)
             {
-               LoaderManager.Instance.creatAndStartLoad(this.filePath,BaseLoader.MODULE_LOADER);
+               this.loader = LoaderManager.Instance.creatAndStartLoad(this.filePath,BaseLoader.MODULE_LOADER);
             }
             if(this.type == 1)
             {
@@ -60,3 +66,4 @@ package game.model
       }
    }
 }
+

@@ -207,6 +207,17 @@ sudo python3 deploy/check-resource-cache.py deploy/docker/data/resource-cache --
 A SWF reported as "fixable" (a few extra bytes before it, in today's upstream art) is repaired in place with `--fix`;
 Tank.Web also repairs them when it downloads them and when it starts.
 
+**A dungeon stage stays at 98-99% loading, with a 404 in the browser console.** Some files the 4.1 dungeons ask for
+are gone from VNG today (e.g. `image/game/effect/3/1124object3.swf`, Bộ Lạc Tà Thần stage 3). The client now goes on
+without such a file after its retries (what the file drew is just not shown), so update the client if it still
+waits. To list every dungeon and monster file the server cannot serve:
+
+```bash
+python3 deploy/check-mission-files.py
+```
+
+A 404 there means VNG no longer has the file; with a resource pack that has it, put it in `deploy/docker/data/resource/`.
+
 **The game feels a bit slow.** The Flash client runs in Ruffle, an emulator, so it needs a reasonably fast PC and a
 browser with hardware acceleration on (Chrome or Edge work best). Also keep the server close to the players: every
 shot goes to the server and back, plus a detour through Cloudflare with the quick tunnel.

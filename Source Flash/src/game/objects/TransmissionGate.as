@@ -15,7 +15,6 @@ package game.objects
    
    public class TransmissionGate extends SimpleObject implements Disposeable, ITipedDisplay
    {
-       
       
       private var _lightColor:ColorTransform;
       
@@ -69,8 +68,8 @@ package game.objects
       
       override protected function creatMovie(param1:String) : void
       {
-         var _loc2_:Class = ModuleLoader.getDefinition(m_model) as Class;
-         if(_loc2_)
+         var _loc2_:Class = ModuleLoader.hasDefinition(m_model) ? ModuleLoader.getDefinition(m_model) as Class : null;
+         if(Boolean(_loc2_))
          {
             m_movie = new _loc2_();
             m_movie.scaleY = 1.7;
@@ -88,7 +87,7 @@ package game.objects
       
       protected function __onOut(param1:MouseEvent) : void
       {
-         if(m_movie && m_movie.transform)
+         if(Boolean(m_movie) && Boolean(m_movie.transform))
          {
             m_movie.transform.colorTransform = this._normalColor;
          }
@@ -96,7 +95,7 @@ package game.objects
       
       protected function __onOver(param1:MouseEvent) : void
       {
-         if(m_movie && m_movie.transform)
+         if(Boolean(m_movie) && Boolean(m_movie.transform))
          {
             m_movie.transform.colorTransform = this._lightColor;
          }
@@ -105,7 +104,7 @@ package game.objects
       override public function dispose() : void
       {
          ShowTipManager.Instance.removeTip(this);
-         if(m_movie)
+         if(Boolean(m_movie))
          {
             m_movie.removeEventListener(MouseEvent.MOUSE_OVER,this.__onOver);
             m_movie.removeEventListener(MouseEvent.MOUSE_OVER,this.__onOut);
@@ -189,3 +188,4 @@ package game.objects
       }
    }
 }
+

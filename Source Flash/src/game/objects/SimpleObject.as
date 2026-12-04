@@ -13,7 +13,6 @@ package game.objects
    
    public class SimpleObject extends PhysicalObj
    {
-       
       
       protected var m_model:String;
       
@@ -53,8 +52,8 @@ package game.objects
       
       protected function creatMovie(param1:String) : void
       {
-         var _loc2_:Class = ModuleLoader.getDefinition(this.m_model) as Class;
-         if(_loc2_)
+         var _loc2_:Class = ModuleLoader.hasDefinition(this.m_model) ? ModuleLoader.getDefinition(this.m_model) as Class : null;
+         if(Boolean(_loc2_))
          {
             this.m_movie = new _loc2_();
             addChild(this.m_movie);
@@ -78,7 +77,7 @@ package game.objects
       public function playAction(param1:String) : void
       {
          var _loc2_:FrameLabel = null;
-         if(this.actionMapping[param1])
+         if(Boolean(this.actionMapping[param1]))
          {
             param1 = this.actionMapping[param1];
          }
@@ -90,7 +89,7 @@ package game.objects
             }
             return;
          }
-         if(this.m_movie)
+         if(Boolean(this.m_movie))
          {
             if(param1 is String)
             {
@@ -103,7 +102,7 @@ package game.objects
                }
             }
          }
-         if(param1 == "1" || param1 == "2")
+         if((param1 == "1" || param1 == "2") && Boolean(this.m_movie))
          {
             this.m_movie.gotoAndPlay(param1);
          }
@@ -132,18 +131,18 @@ package game.objects
       {
          var _loc1_:SoundTransform = new SoundTransform();
          _loc1_.volume = 0;
-         if(this.m_movie)
+         if(Boolean(this.m_movie))
          {
             this.m_movie.stop();
             this.m_movie.soundTransform = _loc1_;
          }
          super.dispose();
-         if(this.m_movie && this.m_movie.parent)
+         if(Boolean(this.m_movie) && Boolean(this.m_movie.parent))
          {
             removeChild(this.m_movie);
          }
          this.m_movie = null;
-         if(this._smallMapView)
+         if(Boolean(this._smallMapView))
          {
             this._smallMapView.dispose();
             this._smallMapView = null;
@@ -156,3 +155,4 @@ package game.objects
       }
    }
 }
+

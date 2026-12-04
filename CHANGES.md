@@ -82,6 +82,13 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
   Sao, Đá Tăng Sao Lv1-3: CategoryID 11, Property1 117/118, which battle drops give) was made after the items
   were sorted into it, so entering the lobby stopped with Error #1009 in `StoreModel.pickValidItemsOutOf`. It is
   now made first.
+- **Dungeon stage stuck at 98-99% for a file VNG no longer has:** a mission asks the room to load extra art files
+  (`AddLoadingFile`) and match loading waited until each file's class was there. Some are gone from the art
+  upstream today (e.g. `image/game/effect/3/1124object3.swf`, `game.crazyTank.view.Focus`, Bộ Lạc Tà Thần stage
+  3), so everyone stayed at 99% until the server gave up. A file that still fails after the client's retries now
+  counts as loaded, and a map object whose art is missing is left empty instead of stopping the game with an error
+  (`SimpleObject`, `TransmissionGate`). `deploy/check-mission-files.py` lists every mission and monster file the
+  server cannot serve.
 - **Two "Chọn phó bản" titles in a dungeon room:** before a dungeon is chosen, the room shows
   `image/map/10000/show1.jpg`, which in today's art already has a "Chọn phó bản" title, and the client drew its
   own "CHỌN PHÓ BẢN" button over it. The button now shows on mouse over only, as it already did over a chosen

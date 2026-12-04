@@ -78,6 +78,9 @@ CLASSES=(
   roomLoading.view.RoomLoadingView
   room.view.bigMapInfoPanel.DungeonBigMapInfoPanel
   store.data.StoreModel
+  game.model.GameNeedMovieInfo
+  game.objects.SimpleObject
+  game.objects.TransmissionGate
 )
 
 REGISTER_CLASSES=(

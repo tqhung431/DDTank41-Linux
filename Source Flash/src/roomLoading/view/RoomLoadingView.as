@@ -545,7 +545,7 @@ package roomLoading.view
          {
             if(this._gameInfo.neededMovies[_loc3_].type == 2)
             {
-               if(ModuleLoader.hasDefinition(this._gameInfo.neededMovies[_loc3_].classPath))
+               if(ModuleLoader.hasDefinition(this._gameInfo.neededMovies[_loc3_].classPath) || this._gameInfo.neededMovies[_loc3_].failed)
                {
                   _loc10_++;
                }
