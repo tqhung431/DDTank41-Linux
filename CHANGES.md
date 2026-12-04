@@ -174,7 +174,7 @@ The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), w
   marker and flips that byte back when it downloads a SWF, PNG, JPEG or GIF, and in the cache in the background at
   start. A SWF must then unpack completely (zlib checksum included; otherwise the one flipped byte is searched
   among the first 64 of its data) and a PNG header must match its CRC. `check-resource-cache.py --fix` does the
-  same. A scan of every map, monster, mission and bomb file the database uses (3758) found 19 such files, all
+  same. A scan of every map, monster, mission and bomb file the database uses (3758) found 20 such files, all
   repaired this way.
   A player who reached such a mission before kept failing: the client saves every file it downloads in the
   browser's storage (once "save files" is allowed) before opening it, and loads it from there next time, broken
