@@ -133,12 +133,36 @@ The game was written for SQL Server: about 550 stored procedures in T-SQL. This 
 - `SqlDataProvider` talks to MariaDB through MySqlConnector, and gives the game code the same value types
   SQL Server did.
 
-To back up the data of the Docker setup, from `deploy/docker`:
+### Backup, and moving the server to another machine
+
+From `deploy/docker`, `backup.sh` writes one file with the three game databases (accounts, characters, items,
+guilds, admin settings; procedures included) and `.env` (passwords, admin login):
 
 ```bash
-docker compose exec mariadb sh -c 'MYSQL_PWD="$MARIADB_ROOT_PASSWORD" mariadb-dump -uroot -P16207 --routines \
-  --databases Project_Player34 Project_Game34 Db_Membership' > ddtank-backup.sql
+./backup.sh                # -> backups/ddtank-backup-<date>-<time>.tar.gz
 ```
+
+- It stops the game server during the dump (about a minute; online players are saved and kicked out) and starts
+  it again. `--online` skips that, but then misses what online players did since their last save.
+- `--with-art` also packs the game art (`data/resource-cache`, `data/resource`, about 1 GB), so the new machine
+  does not download it again. `-o FILE` picks the file name.
+- The file holds the passwords from `.env`: keep it private.
+
+To move the server: on the new machine install Docker, clone this repository, copy the backup file over (e.g.
+`scp`), then:
+
+```bash
+cd deploy/docker && ./restore.sh /path/to/ddtank-backup-....tar.gz
+```
+
+`restore.sh` asks for confirmation, then:
+- takes `.env` from the backup when the folder has none (an existing `.env` is kept);
+- copies the art in, if the backup has it;
+- starts MariaDB (its first start loads the original data, a few minutes);
+- **replaces** the game databases with the backup's and starts the game server.
+
+If the new machine has another address, point the game at it afterwards: set `DDTANK_PUBLIC_URL` in `.env` and
+run `docker compose up -d`, or use `./quick-tunnel.sh start`, which sets it. Stop the old server once the new one works, so players do not play on both.
 
 ## Game art
 

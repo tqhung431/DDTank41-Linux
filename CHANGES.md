@@ -65,6 +65,14 @@ The same page also has settings with a value. They apply to the running server a
 - **Holes 5 and 6 go to level 5** with Mũi khoan cấp 5 (the client stopped at level 4).
 - **Selling:** valuable equipment (+7 and higher) can be sold. The game still asks for confirmation.
 
+## Backup and moving the server
+
+- `deploy/docker/backup.sh` writes one file with the game databases (procedures included) and `.env`, and with
+  `--with-art` the game art. It stops the game server during the dump so online players are saved (`--online`
+  skips that). `deploy/docker/restore.sh` puts such a backup on this or a new machine: `.env` from the backup when
+  there is none, the art, and the databases replaced; MariaDB is started first if needed. See README,
+  "Backup, and moving the server to another machine".
+
 ## Admin site
 
 The original GameAdmin site (WebForms) runs again on .NET 8 (`GameAdmin.Web`), with these additions:
